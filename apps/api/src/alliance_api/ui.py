@@ -8,7 +8,8 @@ Deux règles tenues ici, quel que soit le générateur :
 
 Organisation, pour modifier l'interface sans toucher au reste :
 - textes et icônes des sections : `SECTIONS` et `SOURCES` ci-dessous ;
-- mise en page : `templates/` (brief.html = page, _entry.html = une entrée et son détail) ;
+- mise en page : `templates/` (brief.html = page, _entry.html = une entrée et son détail,
+  history.html = briefs des 30 derniers jours) ;
 - apparence et animations : `static/app.css` et `static/app.js`.
 """
 
@@ -35,7 +36,7 @@ from alliance_api.auth import (
     optional_user,
     valid_user_id,
 )
-from alliance_api.briefs import generate, view
+from alliance_api.briefs import generate, history, view
 from alliance_api.errors import ApiError
 from contracts.models import Brief, Entry, Item
 
@@ -47,6 +48,8 @@ PARIS = ZoneInfo("Europe/Paris")
 # « L'essentiel du jour » : 3 à 7 éléments classés (guide d'annotation v0.3, § But).
 # Au-delà, les entrées restent consultables dans un bloc replié, jamais supprimées.
 ESSENTIEL_MAX = 7
+# Page « Historique » : les briefs des 30 derniers jours (#77), servis par `briefs.history`.
+HISTORY_DAYS = 30
 
 
 @dataclass(frozen=True)
@@ -178,6 +181,10 @@ def long_date(day: Date) -> str:
 
 def _hour(moment: datetime) -> str:
     return moment.astimezone(PARIS).strftime("%H:%M")
+
+
+templates.env.filters["long_date"] = long_date
+templates.env.filters["stamp"] = lambda moment: f"{moment.astimezone(PARIS):%d/%m à %H:%M}"
 
 
 def _when(item: Item) -> str | None:
@@ -324,14 +331,44 @@ def _query(request: Request) -> str:
     return f"?{request.url.query}" if request.url.query else ""
 
 
+def _ask_login(request: Request) -> Response:
+    """Sans session : page de connexion ; session expirée : revenir ici après reconnexion."""
+    if expired := expired_user(request):
+        return resume.defer(request, expired, str(request.url.path) + _query(request))
+    return RedirectResponse("/login", status_code=303)
+
+
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, day: Annotated[Date | None, Query(alias="date")] = None) -> Response:
     user = optional_user(request)
     if user is None:
-        if expired := expired_user(request):  # revenir sur cette page après reconnexion
-            return resume.defer(request, expired, str(request.url.path) + _query(request))
-        return RedirectResponse("/login", status_code=303)
+        return _ask_login(request)
     return _page(request, user, day or _today())
+
+
+@router.get("/historique", response_class=HTMLResponse)
+def history_page(
+    request: Request, end: Annotated[Date | None, Query(alias="date")] = None
+) -> Response:
+    """Les jours collectés des 30 jours qui finissent le `date` donné (aujourd'hui par
+    défaut), du plus récent au plus ancien ; chaque jour s'ouvre sur sa page de brief."""
+    user = optional_user(request)
+    if user is None:
+        return _ask_login(request)
+    end = end or _today()
+    start = end - timedelta(days=HISTORY_DAYS - 1)
+    days = history(request.app.state, user, end, HISTORY_DAYS)
+    context = {
+        "user": user,
+        "days": days,
+        "done": sum(day.status == "done" for day in days),
+        "start_label": long_date(start),
+        "end_label": long_date(end),
+        "end": end,
+        "earlier": start - timedelta(days=1),
+        "later": min(end + timedelta(days=HISTORY_DAYS), _today()) if end < _today() else None,
+    }
+    return templates.TemplateResponse(request, "history.html", context)
 
 
 @router.post("/generate", response_class=HTMLResponse)

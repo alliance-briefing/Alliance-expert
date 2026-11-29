@@ -1,4 +1,4 @@
-{# Macros partagées : icônes au trait (24×24) et menu « Outils ».
+{# Macros partagées : icônes au trait (24×24), barre de navigation et menu « Outils ».
    Ajouter une icône = ajouter une entrée au dictionnaire ICONS. #}
 {% set ICONS = {
   "sparkle": '<path d="M12 3c.4 4.6 2.4 6.6 7 7-4.6.4-6.6 2.4-7 7-.4-4.6-2.4-6.6-7-7 4.6-.4 6.6-2.4 7-7Z"/>',
@@ -24,6 +24,7 @@
   "shield": '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
   "quote": '<path d="M7 7h4v4c0 3-1.5 5-4 6M14 7h4v4c0 3-1.5 5-4 6"/>',
   "list": '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  "history": '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/>',
 } %}
 
 {% macro icon(name, size=20, cls="") -%}
@@ -45,4 +46,22 @@
   </ul>
 </details>
 </div>
+{% endmacro %}
+
+{# Barre de navigation : `links` = liste de (adresse, nom, icône, page courante ?). #}
+{% macro rail(user, links) %}
+<nav class="rail" aria-label="Navigation principale">
+  <a class="rail-logo" href="/" aria-label="Alliance Briefing, accueil">{{ icon("sparkle", 20) }}</a>
+  <ul class="rail-links">
+    {% for href, name, glyph, current in links %}
+    <li><a href="{{ href }}"{% if current %} class="is-active" aria-current="page"{% endif %} title="{{ name }}">{{ icon(glyph, 21) }}<span class="sr-only">{{ name }}</span></a></li>
+    {% endfor %}
+  </ul>
+  <div class="rail-foot">
+    {{ tools("up") }}
+    <form method="post" action="/logout">
+      <button type="submit" class="rail-btn" title="Se déconnecter ({{ user }})">{{ icon("logout", 20) }}<span class="sr-only">Se déconnecter</span></button>
+    </form>
+  </div>
+</nav>
 {% endmacro %}
