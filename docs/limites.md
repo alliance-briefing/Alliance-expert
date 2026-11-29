@@ -1,7 +1,7 @@
 # Limites connues et pistes pour Alliance Experts (L3.9)
 
 Ce qui manque pour une mise en production, et par où reprendre. Premier jet du lot 3
-(plateforme), à compléter avec les sections Évaluation et Utilisation (#80).
+(plateforme) ; résultats chiffrés dans [evaluation.md](evaluation.md).
 
 ## Par rapport à la demande
 
@@ -11,7 +11,7 @@ Ce qui manque pour une mise en production, et par où reprendre. Premier jet du 
 | 3 · Connecteurs | partiel | Microsoft seulement ; Google reporté ([ADR-0004](adr/0004-google-reporte.md)). |
 | 13 · Authentification et droits | fait, à durcir | Rôles dans `roles.toml`, pas dans les groupes Entra ; la déconnexion ne ferme pas la session Microsoft. |
 | 14 · Journalisation | fait, avec trous | Pas d'identifiant de corrélation de bout en bout ni de durée de collecte dans le contrat C ; la lecture du journal par un admin n'est tracée que dans les journaux du serveur. |
-| 15 · Évaluation | voir #80 | Résultats et limites décrits par la section Évaluation. |
+| 15 · Évaluation | partiel | Protocole et métriques en place, mais 6 journées de dev sur 10, kappa sous 0,60, notation humaine non faite ; cibles de classement non atteintes ([evaluation.md](evaluation.md)). |
 
 ## Plateforme
 

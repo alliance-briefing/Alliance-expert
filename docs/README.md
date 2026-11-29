@@ -7,11 +7,11 @@ Dans l'ordre du guide d'équipe (L3.9). Pour démarrer vite : [README du dépôt
 | Architecture : diagramme, flux de données, contrats, responsabilités des lots | [architecture.md](architecture.md) |
 | Technologies retenues et choix justifiés | [architecture.md, « Technologies retenues »](architecture.md#technologies-retenues) et les [ADR](adr/) |
 | Sécurité : menaces, jetons, droits, données conservées et durées | [securite.md](securite.md), [threat-model.md](threat-model.md), [auth.md](auth.md) |
-| Évaluation : protocole, jeux, métriques, résultats, limites | à venir (#80) ; jeux et guide d'annotation : [eval/annotations/GUIDE.md](../eval/annotations/GUIDE.md) |
+| Évaluation : protocole, jeux, métriques, résultats, limites | [evaluation.md](evaluation.md) ; guide d'annotation : [eval/annotations/GUIDE.md](../eval/annotations/GUIDE.md) |
 | Guide d'exploitation : installation, configuration, ajout d'une source, changement de modèle | [exploitation.md](exploitation.md) |
-| Utilisation | à venir (#80) |
+| Utilisation | [utilisation.md](utilisation.md) |
 | Limites connues et pistes pour Alliance Experts | [limites.md](limites.md) |
-| Démonstration finale, partie plateforme (L3.10) | [demo-plateforme.md](demo-plateforme.md) ; script complet : #80 |
+| Démonstration finale (L3.10) | [demo.md](demo.md) (script sur trois journées) ; partie plateforme : [demo-plateforme.md](demo-plateforme.md) |
 
 Par lot : [collecte](../packages/collect/README.md) (dont [OAuth Microsoft](oauth-microsoft.md)),
 [analyse](../packages/analyse/README.md) (dont la [fiche du modèle](../packages/analyse/docs/fiche-modele.md)),

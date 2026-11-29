@@ -1,8 +1,8 @@
 # Démonstration : partie plateforme (L3.10)
 
 La partie « plateforme » de la démonstration finale (installation, sécurité, administration,
-données). Le script complet sur trois journées et le plan B général sont dans #80 ; ce document
-couvre ce que le lot 3 plateforme présente et défend. Durée : 6 minutes environ.
+données). Le script complet sur trois journées et le plan B général sont dans [demo.md](demo.md) ; ce
+document couvre ce que le lot 3 plateforme présente et défend. Durée : 6 minutes environ.
 
 Journée utilisée : **08/10/2026** de `u_demo_001`, une journée du jeu de développement déjà
 annotée (le guide interdit de montrer une journée d'évaluation non annotée).
