@@ -15,6 +15,7 @@ Organisation, pour modifier l'interface sans toucher au reste :
 
 from __future__ import annotations
 
+import hashlib
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date as Date
@@ -30,6 +31,7 @@ from starlette.datastructures import State
 
 from alliance_api import resume
 from alliance_api.auth import (
+    allowed,
     close_session,
     expired_user,
     open_session,
@@ -38,11 +40,18 @@ from alliance_api.auth import (
 )
 from alliance_api.briefs import generate, history, view
 from alliance_api.errors import ApiError
+from alliance_api.feedback import FeedbackRequest, Verdict, given, record
 from contracts.models import Brief, Entry, Item
+from contracts.models.brief import SectionKind
 
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 STATIC_DIR = Path(__file__).parent / "static"
+# Empreinte du contenu de static/ dans l'adresse des fichiers (?v=…) : après une mise à jour,
+# le navigateur recharge app.css et app.js au lieu de garder l'ancienne version en cache.
+templates.env.globals["asset_version"] = hashlib.sha256(
+    b"".join(path.read_bytes() for path in sorted(STATIC_DIR.glob("app.*")))
+).hexdigest()[:10]
 
 PARIS = ZoneInfo("Europe/Paris")
 # « L'essentiel du jour » : 3 à 7 éléments classés (guide d'annotation v0.3, § But).
@@ -288,7 +297,22 @@ def _display_name(items: list[Item], user: str) -> str:
     return names.most_common(1)[0][0].split()[0] if names else user
 
 
-def _page(request: Request, user: str, day: Date, error: ApiError | None = None) -> Response:
+def _verdicts(request: Request, user: str, brief: Brief | None) -> dict[str, str] | None:
+    """Retours déjà donnés, par entrée (`EntryView.uid`) ; None si l'utilisateur ne peut
+    pas en donner (pas de brief, ou rôle sans la permission `feedback:own`)."""
+    if brief is None or not allowed(request, "feedback:own"):
+        return None
+    done = given(request.app.state, user, brief.brief_id)
+    return {f"{f.section}-{f.rank}": f.verdict for f in done}
+
+
+def _page(
+    request: Request,
+    user: str,
+    day: Date,
+    error: ApiError | None = None,
+    sent: str | None = None,
+) -> Response:
     state = request.app.state
     brief, sections, hidden = None, [], 0
     try:
@@ -322,6 +346,8 @@ def _page(request: Request, user: str, day: Date, error: ApiError | None = None)
         "has_items": collected_items is not None,
         "hidden": hidden,
         "error": error,
+        "verdicts": _verdicts(request, user, brief),
+        "sent": sent,
     }
     status = error.status if error else 200
     return templates.TemplateResponse(request, "brief.html", context, status_code=status)
@@ -339,11 +365,15 @@ def _ask_login(request: Request) -> Response:
 
 
 @router.get("/", response_class=HTMLResponse)
-def home(request: Request, day: Annotated[Date | None, Query(alias="date")] = None) -> Response:
+def home(
+    request: Request,
+    day: Annotated[Date | None, Query(alias="date")] = None,
+    sent: Annotated[str | None, Query(alias="envoye", max_length=40)] = None,
+) -> Response:
     user = optional_user(request)
     if user is None:
         return _ask_login(request)
-    return _page(request, user, day or _today())
+    return _page(request, user, day or _today(), sent=sent)
 
 
 @router.get("/historique", response_class=HTMLResponse)
@@ -384,6 +414,34 @@ def generate_page(request: Request, day: Annotated[Date, Form(alias="date")]) ->
     except ApiError as exc:
         return _page(request, user, day, error=exc)
     return RedirectResponse(f"/?date={day.isoformat()}", status_code=303)
+
+
+@router.post("/retour", response_class=HTMLResponse)
+def feedback_page(
+    request: Request,
+    brief_id: Annotated[str, Form(max_length=100)],
+    section: Annotated[SectionKind, Form()],
+    rank: Annotated[int, Form(ge=1, le=1000)],
+    verdict: Annotated[Verdict, Form()],
+    day: Annotated[Date, Form(alias="date")],
+) -> Response:
+    """Bouton « utile / pas utile / faux » d'une entrée (#76) : même enregistrement que
+    POST /feedback, puis retour sur le brief, panneau de l'entrée rouvert et confirmé."""
+    body = FeedbackRequest(brief_id=brief_id, section=section, rank=rank, verdict=verdict)
+    uid = f"{section}-{rank}"
+    back = f"/?date={day.isoformat()}&envoye={uid}#d-{uid}"
+    user = optional_user(request)
+    if user is None:
+        if expired := expired_user(request):  # enregistrer après reconnexion, sans rien perdre
+            return resume.defer(request, expired, back, "feedback", body.model_dump())
+        return RedirectResponse("/login", status_code=303)
+    if not allowed(request, "feedback:own"):
+        raise ApiError(403, "forbidden", "droits insuffisants")
+    try:
+        record(request.app.state, user, body)
+    except ApiError as exc:
+        return _page(request, user, day, error=exc)
+    return RedirectResponse(back, status_code=303)
 
 
 @router.get("/login", response_class=HTMLResponse)

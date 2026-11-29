@@ -403,6 +403,17 @@ html:not(.js) .filters { display: none; }
 @keyframes grow { from { width: 0; } }
 
 /* ---------- Écrans plus petits ---------- */
+/* ---------- Retour par entrée : utile / pas utile / faux ---------- */
+.verdicts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
+.verdict {
+  min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--line);
+  background: #ffffff0a; color: var(--ink); font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s;
+}
+.verdict:hover { background: #ffffff14; border-color: #3b4280; }
+.verdict[aria-pressed="true"] { background: var(--iris-soft); border-color: var(--iris); color: #e4e0ff; }
+.verdict--wrong[aria-pressed="true"] { background: #ff8a7a1f; border-color: var(--coral); color: #ffd0c9; }
+.verdict-done { display: flex; gap: .45rem; align-items: center; margin-top: .6rem; color: var(--mint); font-size: .9rem; }
+
 /* ---------- Historique (30 derniers jours) ---------- */
 .page-head { margin-bottom: 1.6rem; }
 .page-head .lead { margin-top: .6rem; }

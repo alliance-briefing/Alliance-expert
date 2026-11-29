@@ -195,6 +195,9 @@
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("[data-orb]").forEach(mountOrb);
 
+    // Après un retour « utile / pas utile / faux » : rouvrir le panneau de l'entrée (#d-…).
+    if (location.hash.startsWith("#d-")) openDrawer(decodeURIComponent(location.hash.slice(1)));
+
     // Halo des cartes (SpotlightCard).
     document.querySelectorAll("[data-spotlight]").forEach((card, i) => {
       card.style.setProperty("--i", i);
