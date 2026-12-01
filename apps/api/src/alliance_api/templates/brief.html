@@ -26,7 +26,7 @@
         </div>
         {% if brief %}
         <p class="lead">Votre assistant a passé en revue {{ count(brief.stats.items_in, "élément", "éléments") }} ce matin et en a retenu {{ count(ranked | length, "qui demande", "qui demandent") }} votre attention.
-          {% if ranked %}À faire en premier : <a class="lead-link" href="#d-{{ ranked[0].uid }}" data-open="d-{{ ranked[0].uid }}">{{ ranked[0].headline }}</a>.{% endif %}</p>
+          {% if ranked %}À faire en premier : <a class="lead-link" href="#d-{{ ranked[0].uid }}" data-open="d-{{ ranked[0].uid }}" aria-haspopup="dialog">{{ ranked[0].headline }}</a>.{% endif %}</p>
         {% else %}
         <p class="lead">Votre assistant est prêt à préparer le brief du {{ day_label }}.</p>
         {% endif %}

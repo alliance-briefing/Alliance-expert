@@ -169,21 +169,25 @@
   }
 
   /* ---------- Panneaux de détail ---------- */
-  function openDrawer(id) {
+  // À la fermeture, le focus revient sur ce qui a ouvert le panneau (ou, s'il a été rouvert
+  // après un retour, sur le bouton « Détails » de l'entrée) : on ne perd pas sa place au clavier.
+  function openDrawer(id, opener) {
     const dialog = document.getElementById(id);
     if (!dialog || dialog.open) return;
+    dialog.opener = opener || document.querySelector(`.entry-open[data-open="${CSS.escape(id)}"]`);
     dialog.showModal();
     dialog.scrollTop = 0;
   }
   function closeDrawer(dialog) {
-    if (reduced) return dialog.close();
+    const done = () => { dialog.close(); if (dialog.opener) dialog.opener.focus(); };
+    if (reduced) return done();
     dialog.classList.add("is-closing");
-    dialog.addEventListener("animationend", () => { dialog.classList.remove("is-closing"); dialog.close(); }, { once: true });
+    dialog.addEventListener("animationend", () => { dialog.classList.remove("is-closing"); done(); }, { once: true });
   }
 
   document.addEventListener("click", (ev) => {
     const opener = ev.target.closest("[data-open]");
-    if (opener) { ev.preventDefault(); return openDrawer(opener.dataset.open); }
+    if (opener) { ev.preventDefault(); return openDrawer(opener.dataset.open, opener); }
     const closer = ev.target.closest("[data-close]");
     if (closer) return closeDrawer(closer.closest("dialog"));
     if (ev.target.matches("dialog.drawer")) closeDrawer(ev.target); // clic sur le fond
@@ -223,8 +227,17 @@
     });
 
     // Changer de jour dès qu'une date est choisie.
+    // Au calendrier, le jour change aussitôt ; au clavier, on attend Entrée ou la sortie du
+    // champ, sinon chaque chiffre tapé changerait de jour en pleine saisie (#75).
     document.querySelectorAll("[data-autosubmit]").forEach((input) => {
-      input.addEventListener("change", () => input.value && input.form.requestSubmit());
+      const initial = input.value;
+      let typed = false;
+      const go = () => { if (input.value && input.value !== initial) input.form.requestSubmit(); };
+      input.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") { ev.preventDefault(); go(); } else if (ev.key !== "Tab") typed = true;
+      });
+      input.addEventListener("change", () => { if (!typed) go(); });
+      input.addEventListener("blur", () => { if (typed) go(); });
     });
 
     // Génération : bouton occupé, sphère qui s'accélère.
