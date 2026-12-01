@@ -81,8 +81,8 @@ Rappel@7 par journée (deux valeurs = deux annotateurs) :
   l'affichage), mais il prend la place d'un élément utile : c'est une faute au sens du guide.
   Les règles n'en citent aucun. Signalé au lot 2 (#155) ; la démonstration utilise le défaut (règles).
 - **Deux journées à zéro en règles.** Le 08/10 et le 09/10, aucun élément de référence n'est dans
-  les 7 premières entrées du brief par défaut. Ce sont deux des trois journées de la
-  [démonstration](demo.md).
+  les 7 premières entrées du brief par défaut. Le 08/10 a donc été remplacé par le 12/10 dans
+  la [démonstration](demo.md) ; le 09/10 y reste, en le disant.
 - **Claims à 1,00 : attendu, pas une performance.** Le brief n'affiche que des titres, des
   dates et des états copiés des sources. La mesure deviendra utile avec un générateur qui
   rédige (voir [limites.md](limites.md), piste 1).
