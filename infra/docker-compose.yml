@@ -1,27 +1,35 @@
+# `docker compose -f infra/docker-compose.yml up --build` suffit : aucun fichier .env n'est
+# exigé. infra/.env (modèle : infra/.env.example) est lu s'il existe, pour changer un réglage.
 services:
   api:
     build:
       context: ..
       dockerfile: infra/Dockerfile.api
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Démonstration par défaut ; AUTH_MODE=oidc dans infra/.env pour la vraie connexion.
+      AUTH_MODE: ${AUTH_MODE:-demo}
+      # Score de priorité : « regles » (défaut du lot 2, ADR-0005) ou « appris » (MiniLM, hors ligne).
+      ALLIANCE_SCORE: ${ALLIANCE_SCORE:-regles}
+      # Données de l'application dans le volume briefing-data (survivent au redémarrage).
+      # Items et journal de collecte, amorcés au premier démarrage (connecteur demo du lot 1).
+      DATA_DIR: /data/items
+      # Même dossier que DATA_DIR : delete-user (lot 1) efface aussi le journal de l'API.
+      AUDIT_DIR: /data/items
+      BRIEFS_DIR: /data/briefs
+      FEEDBACK_DIR: /data/feedback
+    volumes:
+      - briefing-data:/data
     ports:
       - "8000:8000"
-    depends_on:
-      db:
-        condition: service_healthy
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 5s
       timeout: 3s
       retries: 10
-  db:
-    image: postgres:16
-    environment:
-      POSTGRES_USER: briefing
-      POSTGRES_PASSWORD: changeme
-      POSTGRES_DB: briefing
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U briefing"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
+
+volumes:
+  briefing-data:
