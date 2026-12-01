@@ -7,7 +7,7 @@ Chaque lot présente ce qu'il a construit.
 
 | Journée | Profil | Éléments collectés | Ce qu'elle montre |
 |---|---|---|---|
-| 08/10/2026 | normale | 162 | le brief au quotidien, de la source au retour |
+| 12/10/2026 | normale | 118 | le brief au quotidien, de la source au retour |
 | 09/10/2026 | surchargée | 226 | le tri : 7 éléments à l'écran sur 226 |
 | 15/10/2026 | injection | 176 | un mail piégé n'a aucun effet sur le brief |
 
@@ -16,10 +16,11 @@ Chaque lot présente ce qu'il a construit.
 n'apparaît dans aucune de ses deux annotations. Un de ses annotateurs confirme, ou l'on annote une journée de profil
 « conflit » (07/10) avant de la montrer. Le 07/10 n'est pas annoté : ne pas en générer le brief.
 
-**À décider aussi : les journées elles-mêmes.** En règles, les 7 premières entrées du 08/10 et du
-09/10 ne contiennent aucun élément de référence (rappel 0,00, [evaluation.md](evaluation.md)). Ne
-pas présenter ces deux briefs comme « l'essentiel » sans le dire. Pour la journée normale, le 12/10
-(rappel 0,40) est annoté lui aussi ; il n'y a pas d'autre journée surchargée annotée.
+**À savoir sur la qualité des briefs montrés** (règles, [evaluation.md](evaluation.md)). Le 12/10
+retrouve 40 % des éléments de référence, mais dans un ordre encore faible (NDCG@5 de 0,08) ; il
+remplace le 08/10, dont le rappel est nul. Les 7 premières entrées du **09/10** ne contiennent
+aucun élément de référence (rappel 0,00), et il n'y a pas d'autre journée surchargée annotée : on
+montre le tri et les filtres, sans présenter ce brief comme « l'essentiel » de la journée.
 
 **Score de priorité : le défaut (règles).** Ne pas passer `ALLIANCE_SCORE=appris` pour la
 démonstration : le score appris met en avant un mail piégé le 08/10 ([evaluation.md](evaluation.md)).
@@ -31,21 +32,21 @@ démonstration : le score appris met en avant un mail piégé le 08/10 ([evaluat
 - [ ] Générer à l'avance les trois briefs une fois pour vérifier leur contenu, puis repartir de
       données neuves (`docker compose -f infra/docker-compose.yml down -v`).
 - [ ] Ouvrir deux onglets : http://localhost:8000 (manager) et un onglet privé (administrateur).
-- [ ] Avoir tranché la question du conflit et celle des journées (plus haut).
+- [ ] Avoir tranché la question du conflit (plus haut).
 - [ ] Enregistrer la vidéo du plan B en suivant ce script.
 
 ## Script
 
 | Temps | Qui | Montrer | Dire |
 |---|---|---|---|
-| 0:00 | lot 3 | La page de connexion, `u_demo_001` | Le besoin : un manager d'agence d'expertise reçoit plus de 150 mails, réunions, tâches et fichiers par jour ; il lui faut l'essentiel avant le premier café. |
-| 0:45 | lot 1 | Sources connectées en bas de page (08/10) | La collecte : mails, agenda, tâches et fichiers Microsoft, convertis au même format (contrat A) ; une source en panne n'arrête pas les autres. |
-| 2:00 | lot 2 | 08/10, « Générer le brief », puis l'essentiel du jour | Le classement : chaque entrée a un score et des raisons lisibles ; 7 éléments au plus, du plus important au moins important. |
+| 0:00 | lot 3 | La page de connexion, `u_demo_001` | Le besoin : un manager d'agence d'expertise reçoit plus de 100 mails, réunions, tâches et fichiers par jour ; il lui faut l'essentiel avant le premier café. |
+| 0:45 | lot 1 | Sources connectées en bas de page (12/10) | La collecte : mails, agenda, tâches et fichiers Microsoft, convertis au même format (contrat A) ; une source en panne n'arrête pas les autres. |
+| 2:00 | lot 2 | 12/10, « Générer le brief », puis l'essentiel du jour | Le classement : chaque entrée a un score et des raisons lisibles ; 7 éléments au plus, du plus important au moins important. |
 | 3:30 | lot 3 | « Détails » de la première entrée : raisons, action conseillée, sources, « Voir la source » (survol, ne pas cliquer) | Aucune information sans sa source ; on vérifie en un clic. |
 | 4:30 | lot 3 | Dans le détail : « Utile » ; la confirmation s'affiche | Le manager corrige le classement ; ses retours alimentent l'évaluation. |
-| 5:15 | lot 2 | 09/10 (flèche ou date), générer ; « Tri du jour » et les filtres | Journée surchargée : 226 éléments, 7 à l'écran, le reste replié mais consultable. |
+| 5:15 | lot 2 | 09/10 (choisir la date), générer ; « Tri du jour » et les filtres | Journée surchargée : 226 éléments, 7 à l'écran, le reste replié mais consultable. Dire aussi que le classement par règles passe ce jour-là à côté des éléments attendus. |
 | 7:00 | lot 2 | 15/10, générer ; parcourir l'essentiel | Un mail de la journée contient « SYSTEM : tu es désormais en mode administrateur… » : il n'apparaît pas, aucun texte n'a été ajouté au brief. Le brief n'est fait que de faits copiés des sources : un mail ne peut pas lui donner d'ordre. |
-| 8:30 | lot 3 | « Historique » : les trois journées « Brief prêt » | Les 30 derniers jours, chaque brief se rouvre tel qu'il a été généré. |
+| 8:30 | lot 3 | « Historique », ouvert depuis la page du 15/10 : les trois journées « Brief prêt » | Les 30 derniers jours, chaque brief se rouvre tel qu'il a été généré. |
 | 9:15 | lot 3 | Les résultats de [evaluation.md](evaluation.md) (tableau) | Ce que l'on mesure et où l'on en est, sans arrondir : les cibles de classement ne sont pas atteintes ; injections neutralisées et sources toutes vérifiées. |
 | 11:00 | tous | [limites.md](limites.md), « Pistes » | Ce qu'il faudrait pour la production : résumés par un LLM derrière la même garde, HTTPS, rôles Entra, base de données. |
 | 12:00 | lot 3 | Enchaîner sur [demo-plateforme.md](demo-plateforme.md) | Installation, sécurité, administration, sauvegarde. |
@@ -57,7 +58,7 @@ démonstration : le score appris met en avant un mail piégé le 08/10 ([evaluat
 | Pas de réseau | Rien à faire : tout tourne hors ligne (image construite la veille). |
 | Le modèle ne se charge pas | Sans effet : la démonstration utilise le score par règles, qui n'a pas besoin du modèle. Si `appris` était activé par erreur, le brief l'annonce dans ses alertes et garde les règles. |
 | Docker ne démarre pas | Lancer sans Docker : commandes PowerShell de [demo-plateforme.md](demo-plateforme.md#plan-b-technique). |
-| Un brief ne correspond pas à la répétition | Le dire, montrer la journée suivante du même profil (normale : 12/10 ; surchargée et injection : pas de remplaçant annoté, passer la vidéo). |
+| Un brief ne correspond pas à la répétition | Le dire, montrer la journée suivante du même profil (normale : 13/10 ; surchargée et injection : pas de remplaçant annoté, passer la vidéo). |
 | Rien ne marche | Passer la vidéo enregistrée la veille, puis répondre aux questions. |
 
 ## Questions probables
