@@ -64,7 +64,16 @@ def test_chaque_panneau_a_un_titre_existant(page: str) -> None:
 def test_rang_sans_aria_label_ignore_et_niveau_dit_en_texte(page: str) -> None:
     ranks = re.findall(r'<span class="entry-rank[^"]*"[^>]*>', page)
     assert ranks and all("aria-label" not in r and 'aria-hidden="true"' in r for r in ranks)
-    assert re.search(r'<span class="sr-only">Priorité (haute|moyenne|basse)\.</span>', page)
+    assert re.search(r'<span class="sr-only">Priorité \d+, (haute|moyenne|basse)\.</span>', page)
+
+
+def test_rang_lu_est_le_rang_affiche(page: str) -> None:
+    """Le lecteur d'écran dit le numéro de la pastille, masquée pour lui."""
+    ranks = re.findall(
+        r'<span class="entry-rank[^>]*>(\d+)</span>\s*<span class="sr-only">Priorité (\d+), ',
+        page,
+    )
+    assert ranks == [(str(n), str(n)) for n in range(1, 5)]
 
 
 def test_lien_source_visible_sur_mobile() -> None:
