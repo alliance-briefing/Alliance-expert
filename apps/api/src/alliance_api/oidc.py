@@ -68,6 +68,7 @@ class OidcConfig:
     scopes: str = "openid profile email"
     identity_claims: tuple[str, ...] = ("tid", "oid")  # Microsoft ; « sub » ailleurs
     tenants: frozenset[str] = frozenset()  # locataires acceptés ; vide : tous
+    label: str = "Microsoft"  # nom du fournisseur sur le bouton « Se connecter avec … »
 
     @classmethod
     def from_env(cls) -> OidcConfig:
@@ -86,6 +87,7 @@ class OidcConfig:
             scopes=os.getenv("OIDC_SCOPES", cls.scopes),
             identity_claims=items("OIDC_IDENTITY_CLAIMS", "tid,oid"),
             tenants=frozenset(items("OIDC_TENANTS", "")),
+            label=os.getenv("OIDC_LABEL") or cls.label,
         )
 
 

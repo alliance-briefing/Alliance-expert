@@ -59,6 +59,14 @@ PARIS = ZoneInfo("Europe/Paris")
 ESSENTIEL_MAX = 7
 # Page « Historique » : les briefs des 30 derniers jours (#77), servis par `briefs.history`.
 HISTORY_DAYS = 30
+# Refus renvoyés par /auth/callback (`/login?error=…`) : message lisible, jamais la cause
+# technique (elle est dans les journaux du serveur).
+LOGIN_ERRORS = {
+    "login_failed": "La connexion a échoué. Réessayez ; si cela se reproduit, prévenez "
+    "l'administrateur.",
+    "unknown_account": "Ce compte n'a pas accès à Alliance Briefing. Demandez à "
+    "l'administrateur de l'ajouter.",
+}
 
 
 @dataclass(frozen=True)
@@ -444,16 +452,37 @@ def feedback_page(
     return RedirectResponse(back, status_code=303)
 
 
+def _login_context(request: Request, **values: object) -> dict[str, object]:
+    """Ce que la page de connexion affiche selon AUTH_MODE : formulaire de démonstration
+    (`demo`), bouton du fournisseur d'identité (`oidc`), ou rien de configuré."""
+    state = request.app.state
+    oidc = state.oidc if state.auth_mode == "oidc" else None
+    return {
+        "mode": state.auth_mode,
+        "provider": oidc.config.label if oidc else None,
+        "refused": False,
+        "expired": False,
+        "login_error": None,
+        "user_hint": resume.pending_user(request),
+    } | values
+
+
 @router.get("/login", response_class=HTMLResponse)
-def login_page(request: Request, expired: bool = False) -> Response:
-    context = {"error": False, "expired": expired, "user_hint": resume.pending_user(request)}
+def login_page(
+    request: Request,
+    expired: bool = False,
+    error: Annotated[str | None, Query(max_length=40)] = None,
+) -> Response:
+    message = LOGIN_ERRORS.get(error or "", LOGIN_ERRORS["login_failed"]) if error else None
+    context = _login_context(request, expired=expired, login_error=message)
     return templates.TemplateResponse(request, "login.html", context)
 
 
 @router.post("/login", response_class=HTMLResponse)
 def login(request: Request, user_id: Annotated[str, Form()]) -> Response:
     if request.app.state.auth_mode != "demo" or not valid_user_id(user_id):
-        return templates.TemplateResponse(request, "login.html", {"error": True}, status_code=401)
+        context = _login_context(request, refused=True)
+        return templates.TemplateResponse(request, "login.html", context, status_code=401)
     response = RedirectResponse("/", status_code=303)
     open_session(request, response, user_id)
     response.headers["location"] = resume.complete(request, response, user_id)

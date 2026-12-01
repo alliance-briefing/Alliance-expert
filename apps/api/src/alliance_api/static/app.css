@@ -52,8 +52,9 @@ html:not(.js) .filters { display: none; }
   text-decoration: none; transition: background .2s, border-color .2s, transform .2s var(--ease);
 }
 .btn:active { transform: scale(.97); }
-.btn--primary { background: linear-gradient(180deg, #9d90ff, #7464f2); color: #fff; box-shadow: 0 8px 24px -8px #7464f2aa, inset 0 1px 0 #ffffff40; }
-.btn--primary:hover { background: linear-gradient(180deg, #ab9fff, #8070ff); }
+/* Texte blanc ≥ 4,5:1 sur chaque couleur du dégradé (test_ui_a11y.py). */
+.btn--primary { background: linear-gradient(180deg, #6b5bf0, #5443d0); color: #fff; box-shadow: 0 8px 24px -8px #7464f2aa, inset 0 1px 0 #ffffff40; }
+.btn--primary:hover { background: linear-gradient(180deg, #6656e6, #4b36c9); }
 .btn--ghost { background: #ffffff0a; border-color: var(--line); color: var(--ink); }
 .btn--ghost:hover { background: #ffffff14; border-color: #3b4280; }
 .btn--sm { min-height: 2.5rem; padding: 0 .9rem; font-size: .9rem; }
@@ -244,7 +245,7 @@ html:not(.js) .filters { display: none; }
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
   font: 650 1.05rem var(--display); color: #c9c1ff; background: var(--iris-soft); box-shadow: inset 0 0 0 1px #8b7cff44;
 }
-.entry:first-child .entry-rank { color: #fff; background: radial-gradient(circle at 35% 30%, #a99cff, #5a43e0); box-shadow: 0 0 22px #8b7cff66; }
+.entry:first-child .entry-rank { color: #fff; background: radial-gradient(circle at 35% 30%, #6b5bf0, #4b36c9); box-shadow: 0 0 22px #8b7cff66; }
 .entry-rank--haute { color: var(--coral); background: #ff8a7a1a; box-shadow: inset 0 0 0 1px #ff8a7a44; }
 .entry-rank--basse { color: var(--mist); background: #ffffff0a; box-shadow: inset 0 0 0 1px #ffffff14; }
 .entry-meta--calendar { color: #a9bbff; }
@@ -447,8 +448,10 @@ html:not(.js) .filters { display: none; }
   .card, .side { grid-column: auto; }
   .side { grid-template-columns: 1fr; }
   .card--feeds .feeds { grid-template-columns: 1fr; }
-  .entry { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "lead body" "lead open"; }
-  .entry-links { display: none; }
+  /* Le lien source reste visible sur mobile, à côté de « Détails » (#75). */
+  .entry { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lead body body" "lead open links"; }
+  .entry-links { align-self: center; }
+  .entry-links a { width: 40px; height: 40px; }
   .entry-open { justify-self: start; }
   .hero { grid-template-columns: 1fr; gap: 0; }
   .hero-orb { position: absolute; right: 4px; top: -6px; width: 72px; margin: 0; }

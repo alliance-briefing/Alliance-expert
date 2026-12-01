@@ -31,13 +31,15 @@ changer de mode ou de fournisseur ne touche pas le reste du code.
    OIDC_CLIENT_ID=<id d'application> USERS_FILE=<chemin>/users.toml \
    uv run uvicorn alliance_api.main:app
    ```
-   puis ouvrir <http://localhost:8000/auth/login>.
+   puis ouvrir <http://localhost:8000/login> et cliquer sur « Se connecter avec Microsoft »
+   (en mode `oidc`, le formulaire de démonstration disparaît).
 
 Une variable manquante ou un fichier de comptes invalide empêche le démarrage.
 
 **Changer de fournisseur** (Google, Okta, Keycloak, un autre locataire Entra…) : changer
 `OIDC_ISSUER`, `OIDC_CLIENT_ID`, éventuellement `OIDC_CLIENT_SECRET`, et
-`OIDC_IDENTITY_CLAIMS` (souvent `sub` hors Microsoft). Pour n'accepter qu'un locataire
+`OIDC_IDENTITY_CLAIMS` (souvent `sub` hors Microsoft), et le nom du bouton avec
+`OIDC_LABEL`. Pour n'accepter qu'un locataire
 Entra : `OIDC_ISSUER=…/<id-du-locataire>/v2.0` ou `OIDC_TENANTS=<id>`.
 
 ## Sessions et reprise du travail
