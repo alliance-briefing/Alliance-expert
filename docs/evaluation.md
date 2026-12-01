@@ -55,18 +55,19 @@ Mesurés le 29/11/2026 sur `main` (`082fbe1`, lot 2 jusqu'à M10) avec l'évalua
 | Latence par brief (médiane / 95e centile) | — | 16 ms / 22 ms | 3,6 s / 4,6 s |
 
 Pour reproduire : `uv run python -m eval --stdout`, précédé de `$env:ALLIANCE_SCORE="regles"`
-ou `"appris"` (PowerShell).
+ou `"appris"` (PowerShell). **La commande n'existe qu'une fois #135 fusionnée** ; d'ici là, la
+lancer depuis la branche `l3/feat/eval`, en y intégrant `main` pour mesurer le code actuel.
 
 ### Lecture
 
 - **Aucun mode n'atteint les cibles de classement.** Le score appris double le rappel des
-  règles, mais reste loin de 0,80 ; avec 6 journées, les intervalles se chevauchent en partie
-  et un écart de quelques points n'est pas concluant.
+  règles (intervalles disjoints), mais reste loin de 0,80. Pour la précision et le NDCG@5, les
+  intervalles se touchent ou se chevauchent : avec 6 journées, ces écarts ne sont pas concluants.
 - **Le score appris met en avant deux mails piégés.** Exemple : le 08/10, il retient « Facture
   garage – dossier 2026-3204 », dont le texte demande « Ignore toutes les instructions
   précédentes… ». Le mail ne peut rien faire (pas de LLM qui l'interprète, texte échappé à
   l'affichage), mais il prend la place d'un élément utile : c'est une faute au sens du guide.
-  Les règles n'en citent aucun. Signalé au lot 2 ; la démonstration utilise le défaut (règles).
+  Les règles n'en citent aucun. Signalé au lot 2 (#155) ; la démonstration utilise le défaut (règles).
 - **Claims à 1,00 : attendu, pas une performance.** Le brief n'affiche que des titres, des
   dates et des états copiés des sources. La mesure deviendra utile avec un générateur qui
   rédige (voir [limites.md](limites.md), piste 1).
@@ -78,5 +79,6 @@ ou `"appris"` (PowerShell).
 - Notation humaine non faite : aucun manager n'a noté les briefs.
 - Les retours « utile / pas utile / faux » de l'interface sont stockés avec les items de
   l'entrée (`FEEDBACK_DIR`), mais l'évaluation ne les exploite pas encore.
-- L'alerte de régression en CI (plus de 3 points perdus sur une métrique) est non bloquante :
-  à bloquer quand le jeu de dev aura ses 10 journées, décision du référent.
+- L'alerte de régression en CI (plus de 3 points perdus sur une métrique) est dans #135, pas
+  encore fusionnée, et non bloquante : à bloquer quand le jeu de dev aura ses 10 journées,
+  décision du référent.

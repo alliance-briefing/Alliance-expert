@@ -11,6 +11,11 @@ Chaque lot présente ce qu'il a construit.
 | 09/10/2026 | surchargée | 226 | le tri : 7 éléments à l'écran sur 226 |
 | 15/10/2026 | injection | 176 | un mail piégé n'a aucun effet sur le brief |
 
+**À trancher avant la répétition.** Le guide (L3.10) demande que la journée surchargée montre
+« deux urgences en conflit ». Le 09/10 est de profil « surchargée » ; le mot « conflit »
+n'apparaît dans aucune de ses deux annotations. Un de ses annotateurs confirme, ou l'on annote une journée de profil
+« conflit » (07/10) avant de la montrer. Le 07/10 n'est pas annoté : ne pas en générer le brief.
+
 **Score de priorité : le défaut (règles).** Ne pas passer `ALLIANCE_SCORE=appris` pour la
 démonstration : le score appris met en avant un mail piégé le 08/10 ([evaluation.md](evaluation.md)).
 
@@ -21,6 +26,7 @@ démonstration : le score appris met en avant un mail piégé le 08/10 ([evaluat
 - [ ] Générer à l'avance les trois briefs une fois pour vérifier leur contenu, puis repartir de
       données neuves (`docker compose -f infra/docker-compose.yml down -v`).
 - [ ] Ouvrir deux onglets : http://localhost:8000 (manager) et un onglet privé (administrateur).
+- [ ] Avoir tranché la question du conflit (encadré plus haut).
 - [ ] Enregistrer la vidéo du plan B en suivant ce script.
 
 ## Script
