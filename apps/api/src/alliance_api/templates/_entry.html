@@ -6,7 +6,7 @@
 {% set s = view.main %}
 <li class="entry">
   <span class="entry-rank entry-rank--{{ view.level }}" aria-hidden="true">{{ position }}</span>
-  <span class="sr-only">Priorité {{ view.level }}.</span>
+  <span class="sr-only">Priorité {{ position }}, {{ view.level }}.</span>
   <div class="entry-body" data-section="{{ view.kind }}">
     <p class="entry-meta entry-meta--{{ s.kind }}">{{ icon(KIND_ICONS.get(s.kind, "file"), 14) }}<span>{{ view.meta }}</span>{% if s.unread %}<span class="dot" title="Non lu"></span><span class="sr-only">non lu</span>{% endif %}</p>
     <p class="entry-title">{{ view.headline }}</p>

@@ -154,6 +154,7 @@ def test_l_essentiel_garde_7_elements_et_replie_les_autres(tmp_path: Path) -> No
     top, others = page.split('<details class="others">')
     assert top.count('<li class="entry">') == 7
     assert others.count('<li class="entry">') == 2
+    assert "Priorité 8, " in others and "Priorité 9, " in others  # rang lu, à la suite du haut
     assert "Voir les 2 autres éléments du brief" in page
 
 
