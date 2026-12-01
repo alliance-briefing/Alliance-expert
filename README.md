@@ -37,8 +37,8 @@ docker compose -f infra/docker-compose.yml up --build   # sans .env : démo hors
 
 Par l'API (en-tête `X-Demo-User`) :
 ```bash
-curl -X POST localhost:8000/briefs -H "X-Demo-User: u_demo_001" -H "Content-Type: application/json" -d '{"date": "2026-10-07"}'
-curl localhost:8000/briefs/2026-10-07 -H "X-Demo-User: u_demo_001"
+curl -X POST localhost:8000/briefs -H "X-Demo-User: u_demo_001" -H "Content-Type: application/json" -d '{"date": "2026-10-08"}'
+curl localhost:8000/briefs/2026-10-08 -H "X-Demo-User: u_demo_001"
 curl localhost:8000/items/mail:dm1-msg-000003 -H "X-Demo-User: u_demo_001"
 ```
 
