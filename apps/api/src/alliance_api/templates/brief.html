@@ -195,7 +195,7 @@
     <p class="footnote">Généré le {{ brief.generated_at.strftime("%d/%m/%Y à %H:%M") }} par {{ "les règles de priorisation" if brief.generator.llm == "rules" else "le modèle " ~ brief.generator.llm }}.</p>
     {% endif %}
 
-    {% for section in sections %}{% for view in section.entries %}{{ detail(view, section.label) }}{% endfor %}{% endfor %}
+    {% for section in sections %}{% for view in section.entries %}{{ detail(view, section.label, brief.brief_id if verdicts is not none else none, verdicts.get(view.uid) if verdicts else none, sent == view.uid) }}{% endfor %}{% endfor %}
     {% endif %}
   </main>
 </div>
