@@ -23,7 +23,11 @@
 {% set KIND_ICONS = {"mail": "mail", "calendar": "calendar", "task": "check", "file": "file"} %}
 {% set OPEN_IN = {"mail": "Ouvrir le mail", "calendar": "Ouvrir dans l'agenda", "task": "Ouvrir la tâche", "file": "Ouvrir le fichier"} %}
 
-{% macro detail(view, section_label) %}
+{% set VERDICTS = [("useful", "Utile"), ("not_useful", "Pas utile"), ("wrong", "Faux")] %}
+
+{# `brief_id` : None si l'utilisateur ne peut pas donner de retour ; `verdict` : son dernier
+   retour sur l'entrée ; `sent` : le retour vient d'être enregistré (confirmation). #}
+{% macro detail(view, section_label, brief_id=none, verdict=none, sent=false) %}
 {% set e = view.entry %}
 <dialog class="drawer" id="d-{{ view.uid }}" aria-labelledby="d-{{ view.uid }}-title">
   <div class="drawer-inner">
@@ -88,6 +92,24 @@
         {% endfor %}
       </ul>
     </section>
+
+    {% if brief_id %}
+    <section class="drawer-block" aria-labelledby="d-{{ view.uid }}-fb">
+      <h3 id="d-{{ view.uid }}-fb">{{ icon("quote", 16) }}Cette entrée vous a-t-elle servi ?</h3>
+      <form method="post" action="/retour" class="verdicts">
+        <input type="hidden" name="brief_id" value="{{ brief_id }}">
+        <input type="hidden" name="section" value="{{ view.kind }}">
+        <input type="hidden" name="rank" value="{{ e.rank }}">
+        <input type="hidden" name="date" value="{{ view.day.isoformat() }}">
+        {% for value, label in VERDICTS %}
+        <button type="submit" name="verdict" value="{{ value }}" class="verdict verdict--{{ value }}" aria-pressed="{{ 'true' if verdict == value else 'false' }}">{{ label }}</button>
+        {% endfor %}
+      </form>
+      {% if sent and verdict %}
+      <p class="verdict-done" role="status">{{ icon("circle-check", 16) }}Merci, votre retour « {{ VERDICTS | selectattr(0, "equalto", verdict) | map(attribute=1) | first }} » est enregistré.</p>
+      {% endif %}
+    </section>
+    {% endif %}
 
     <p class="drawer-foot">{{ icon("shield", 14) }}Chaque information de ce brief est reliée à sa source d'origine.</p>
   </div>

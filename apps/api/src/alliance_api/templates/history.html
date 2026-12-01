@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, rail %}
+{% block title %}Historique des briefs — Alliance Briefing{% endblock %}
+{% block body_class %}page-app{% endblock %}
+
+{% block body %}
+<div class="app">
+  {{ rail(user, [
+    ("/?date=" ~ end.isoformat(), "Brief du " ~ end.strftime("%d/%m/%Y"), "home", false),
+    ("/historique?date=" ~ end.isoformat(), "Historique des 30 derniers jours", "history", true),
+  ]) }}
+
+  <main id="contenu" class="main">
+    <header class="page-head">
+      <p class="hero-date">Du {{ start_label }} au {{ end_label }} {{ end.year }}</p>
+      <h1 class="greeting">Historique des briefs</h1>
+      {% if days %}
+      <p class="lead">{{ done }} brief{{ "s" if done > 1 }} généré{{ "s" if done > 1 }} sur {{ days | length }} jour{{ "s" if days | length > 1 }} collecté{{ "s" if days | length > 1 }}. Choisissez un jour pour ouvrir son brief.</p>
+      {% endif %}
+      <nav class="toolbar" aria-label="Changer de période">
+        <a class="btn btn--ghost btn--sm" href="/historique?date={{ earlier.isoformat() }}">{{ icon("chevron-left", 16) }}30 jours précédents</a>
+        {% if later %}<a class="btn btn--ghost btn--sm" href="/historique?date={{ later.isoformat() }}">30 jours suivants{{ icon("chevron-right", 16) }}</a>{% endif %}
+      </nav>
+    </header>
+
+    {% if days %}
+    <section class="card" aria-labelledby="h-days">
+      <header class="card-head">
+        <span class="card-icon">{{ icon("history", 18) }}</span>
+        <h2 id="h-days">Jours collectés</h2>
+        <span class="badge">{{ days | length }}</span>
+      </header>
+      <ol class="days">
+        {% for d in days %}
+        <li>
+          <a class="day-link" href="/?date={{ d.date.isoformat() }}">
+            <span class="day-date">{{ d.date | long_date | capitalize }}</span>
+            {% if d.status == "done" %}
+            <span class="day-meta">{{ d.entries }} entrée{{ "s" if d.entries > 1 }}, généré le {{ d.generated_at | stamp }}</span>
+            <span class="status status--on">Brief prêt</span>
+            {% else %}
+            <span class="day-meta">Données collectées, brief pas encore généré</span>
+            <span class="status status--off">À générer</span>
+            {% endif %}
+          </a>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% else %}
+    <section class="empty card">
+      <span class="empty-icon">{{ icon("history", 28) }}</span>
+      <h2>Aucun brief sur cette période.</h2>
+      <p>Rien n'a été collecté du {{ start_label }} au {{ end_label }} : il n'y a donc aucun brief à ouvrir.</p>
+      <a class="btn btn--ghost" href="/historique?date={{ earlier.isoformat() }}">{{ icon("chevron-left", 18) }}Voir les 30 jours précédents</a>
+    </section>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

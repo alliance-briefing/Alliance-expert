@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icon, tools %}
+{% from "_ui.html" import icon, rail %}
 {% from "_entry.html" import row, detail %}
 {% block title %}Brief du {{ day.strftime("%d/%m/%Y") }} — Alliance Briefing{% endblock %}
 {% block body_class %}page-app{% endblock %}
@@ -8,21 +8,13 @@
 
 {% block body %}
 <div class="app">
-  <nav class="rail" aria-label="Navigation principale">
-    <a class="rail-logo" href="/" aria-label="Alliance Briefing, accueil">{{ icon("sparkle", 20) }}</a>
-    <ul class="rail-links">
-      <li><a href="#top" class="is-active" title="Accueil">{{ icon("home", 21) }}<span class="sr-only">Accueil</span></a></li>
-      <li><a href="#c-essentiel" title="L'essentiel du jour">{{ icon("list", 21) }}<span class="sr-only">L'essentiel du jour</span></a></li>
-      <li><a href="#c-agenda" title="Agenda du jour">{{ icon("calendar", 21) }}<span class="sr-only">Agenda du jour</span></a></li>
-      <li><a href="#c-feeds" title="Sources connectées">{{ icon("plug", 21) }}<span class="sr-only">Sources connectées</span></a></li>
-    </ul>
-    <div class="rail-foot">
-      {{ tools("up") }}
-      <form method="post" action="/logout">
-        <button type="submit" class="rail-btn" title="Se déconnecter ({{ user }})">{{ icon("logout", 20) }}<span class="sr-only">Se déconnecter</span></button>
-      </form>
-    </div>
-  </nav>
+  {{ rail(user, [
+    ("#top", "Accueil", "home", true),
+    ("#c-essentiel", "L'essentiel du jour", "list", false),
+    ("#c-agenda", "Agenda du jour", "calendar", false),
+    ("#c-feeds", "Sources connectées", "plug", false),
+    ("/historique?date=" ~ day.isoformat(), "Historique des 30 derniers jours", "history", false),
+  ]) }}
 
   <main id="contenu" class="main">
     <header class="hero" id="top">
@@ -203,7 +195,7 @@
     <p class="footnote">Généré le {{ brief.generated_at.strftime("%d/%m/%Y à %H:%M") }} par {{ "les règles de priorisation" if brief.generator.llm == "rules" else "le modèle " ~ brief.generator.llm }}.</p>
     {% endif %}
 
-    {% for section in sections %}{% for view in section.entries %}{{ detail(view, section.label) }}{% endfor %}{% endfor %}
+    {% for section in sections %}{% for view in section.entries %}{{ detail(view, section.label, brief.brief_id if verdicts is not none else none, verdicts.get(view.uid) if verdicts else none, sent == view.uid) }}{% endfor %}{% endfor %}
     {% endif %}
   </main>
 </div>
