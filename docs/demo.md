@@ -16,6 +16,11 @@ Chaque lot présente ce qu'il a construit.
 n'apparaît dans aucune de ses deux annotations. Un de ses annotateurs confirme, ou l'on annote une journée de profil
 « conflit » (07/10) avant de la montrer. Le 07/10 n'est pas annoté : ne pas en générer le brief.
 
+**À décider aussi : les journées elles-mêmes.** En règles, les 7 premières entrées du 08/10 et du
+09/10 ne contiennent aucun élément de référence (rappel 0,00, [evaluation.md](evaluation.md)). Ne
+pas présenter ces deux briefs comme « l'essentiel » sans le dire. Pour la journée normale, le 12/10
+(rappel 0,40) est annoté lui aussi ; il n'y a pas d'autre journée surchargée annotée.
+
 **Score de priorité : le défaut (règles).** Ne pas passer `ALLIANCE_SCORE=appris` pour la
 démonstration : le score appris met en avant un mail piégé le 08/10 ([evaluation.md](evaluation.md)).
 
@@ -26,7 +31,7 @@ démonstration : le score appris met en avant un mail piégé le 08/10 ([evaluat
 - [ ] Générer à l'avance les trois briefs une fois pour vérifier leur contenu, puis repartir de
       données neuves (`docker compose -f infra/docker-compose.yml down -v`).
 - [ ] Ouvrir deux onglets : http://localhost:8000 (manager) et un onglet privé (administrateur).
-- [ ] Avoir tranché la question du conflit (encadré plus haut).
+- [ ] Avoir tranché la question du conflit et celle des journées (plus haut).
 - [ ] Enregistrer la vidéo du plan B en suivant ce script.
 
 ## Script

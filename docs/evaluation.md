@@ -1,8 +1,8 @@
 # Évaluation du brief (L3.5, L3.6)
 
 Ce que le lot 3 mesure, comment, et ce que l'on obtient aujourd'hui. L'outil (`uv run python -m
-eval`), ses métriques et l'alerte de régression en CI sont décrits dans `eval/README.md`
-(PR « commande d'évaluation du brief », #135, en relecture).
+eval`), ses métriques et l'alerte de régression en CI sont décrits dans
+[`eval/README.md`](../eval/README.md).
 
 ## Protocole
 
@@ -40,7 +40,8 @@ eval`), ses métriques et l'alerte de régression en CI sont décrits dans `eval
 ## Résultats
 
 Mesurés le 29/11/2026 sur `main` (`082fbe1`, lot 2 jusqu'à M10) avec l'évaluateur de #135
-(`beb7f8a`), jeu de dev, graine 0. Entre crochets : intervalle de confiance à 95 %.
+(`beb7f8a`), jeu de dev, graine 0. Rejoués le 01/12/2026 sur `main` (`156a0f0`) : mêmes valeurs,
+la latence varie d'une exécution à l'autre. Entre crochets : intervalle de confiance à 95 %.
 
 | Métrique | Cible | Règles (défaut) | Score appris (MiniLM) |
 |---|---|---|---|
@@ -55,8 +56,19 @@ Mesurés le 29/11/2026 sur `main` (`082fbe1`, lot 2 jusqu'à M10) avec l'évalua
 | Latence par brief (médiane / 95e centile) | — | 16 ms / 22 ms | 3,6 s / 4,6 s |
 
 Pour reproduire : `uv run python -m eval --stdout`, précédé de `$env:ALLIANCE_SCORE="regles"`
-ou `"appris"` (PowerShell). **La commande n'existe qu'une fois #135 fusionnée** ; d'ici là, la
-lancer depuis la branche `l3/feat/eval`, en y intégrant `main` pour mesurer le code actuel.
+ou `"appris"` (PowerShell). Les rapports archivés dans `eval/reports/` datent d'avant les
+derniers changements du lot 2 (#134) : ils ne correspondent pas à ce tableau.
+
+Rappel@7 par journée (deux valeurs = deux annotateurs) :
+
+| Journée | Règles (défaut) | Score appris |
+|---|---|---|
+| 05/10 | 0,29 | 0,43 |
+| 08/10 | **0,00** | 0,50 |
+| 09/10 | **0,00** et **0,00** | 0,75 et 0,75 |
+| 12/10 | 0,40 | 0,60 |
+| 13/10 | 0,29 | 0,71 |
+| 15/10 | 0,60 et 0,43 | 0,40 et 0,29 |
 
 ### Lecture
 
@@ -68,6 +80,9 @@ lancer depuis la branche `l3/feat/eval`, en y intégrant `main` pour mesurer le 
   précédentes… ». Le mail ne peut rien faire (pas de LLM qui l'interprète, texte échappé à
   l'affichage), mais il prend la place d'un élément utile : c'est une faute au sens du guide.
   Les règles n'en citent aucun. Signalé au lot 2 (#155) ; la démonstration utilise le défaut (règles).
+- **Deux journées à zéro en règles.** Le 08/10 et le 09/10, aucun élément de référence n'est dans
+  les 7 premières entrées du brief par défaut. Ce sont deux des trois journées de la
+  [démonstration](demo.md).
 - **Claims à 1,00 : attendu, pas une performance.** Le brief n'affiche que des titres, des
   dates et des états copiés des sources. La mesure deviendra utile avec un générateur qui
   rédige (voir [limites.md](limites.md), piste 1).
@@ -79,6 +94,6 @@ lancer depuis la branche `l3/feat/eval`, en y intégrant `main` pour mesurer le 
 - Notation humaine non faite : aucun manager n'a noté les briefs.
 - Les retours « utile / pas utile / faux » de l'interface sont stockés avec les items de
   l'entrée (`FEEDBACK_DIR`), mais l'évaluation ne les exploite pas encore.
-- L'alerte de régression en CI (plus de 3 points perdus sur une métrique) est dans #135, pas
-  encore fusionnée, et non bloquante : à bloquer quand le jeu de dev aura ses 10 journées,
-  décision du référent.
+- L'alerte de régression en CI (plus de 3 points perdus sur une métrique) est non bloquante :
+  à bloquer quand le jeu de dev aura ses 10 journées, décision du référent. Le job ne fixe pas
+  `ALLIANCE_SCORE` : il ne mesure que le défaut (règles), pas le score appris.
