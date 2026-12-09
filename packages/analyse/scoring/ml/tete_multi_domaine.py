@@ -82,8 +82,8 @@ REGLE_HYBRIDE = REGLE | {
 }
 
 
-# Troisième règle, PROPOSÉE le 09/12 (à valider par Théo avant l'heure GPU) : un encodeur plus
-# gros, gelé, encodé sur le serveur de l'école. Aveugle : aucun vecteur e5 ou bge n'a été mesuré.
+# Troisième règle, validée par Théo le 09/12 avant toute mesure : un encodeur plus gros, gelé,
+# encodé sur le serveur de l'école. Aveugle : aucun vecteur e5 ou bge n'avait été mesuré.
 REGLE_ENCODEUR = {
     "candidats": "MiniLM (fastembed, local, celui de N), multilingual-e5-large, bge-m3 (GPU, "
     "sentence-transformers fp16, vecteurs normés)",
