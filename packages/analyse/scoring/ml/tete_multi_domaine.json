@@ -367,5 +367,130 @@
    "l2": 0.001,
    "classes_pondérées": true
   }
+ },
+ "regle_encodeur": {
+  "candidats": "MiniLM (fastembed, local, celui de N), multilingual-e5-large, bge-m3 (GPU, sentence-transformers fp16, vecteurs normés)",
+  "choix": "AUC en validation croisée 5 plis d'une tête texte seul, sur les 80 % appris de Parakweet seulement (ni le dev ni le tenu à part) ; MiniLM reste s'il n'est pas battu d'au moins 0,01 (G3 : le plus simple)",
+  "tete": "union simple simulateur + Parakweet (80 %), texte + fiche, Config(1e-3, True)",
+  "perte_dev_max": 0.03,
+  "gain_parakweet_min": 0.05,
+  "bruit": "valeurs ponctuelles pour le verdict ; « dev non concluant » si la borne basse de l'intervalle apparié de l'écart sur le dev est sous −0,03",
+  "portee": "retenue = argument pour un encodeur plus gros ; e5/bge sont ~10 fois plus lents que MiniLM sur processeur (latence M10 déjà au-delà de 3 s) : pas une livraison",
+  "parite": "MiniLM réencodé sur GPU comparé au cache local (cosinus), contrôle seulement"
+ },
+ "encodeurs": {
+  "validation_croisee_parakweet": {
+   "minilm": 0.859,
+   "e5": 0.8757,
+   "bge": 0.8597
+  },
+  "choisi": "e5",
+  "parakweet_tenu": {
+   "N": {
+    "auc": 0.6172,
+    "ic95": [
+     0.5856,
+     0.6538
+    ],
+    "ecart_base": {
+     "ecart": -0.1963,
+     "ic95": [
+      -0.2282,
+      -0.1626
+     ]
+    }
+   },
+   "union_minilm": {
+    "auc": 0.8136,
+    "ic95": [
+     0.7865,
+     0.8414
+    ]
+   },
+   "union_e5": {
+    "auc": 0.8814,
+    "ic95": [
+     0.8579,
+     0.903
+    ],
+    "ecart_base": {
+     "ecart": 0.0679,
+     "ic95": [
+      0.0392,
+      0.096
+     ]
+    }
+   }
+  },
+  "dev": {
+   "N": {
+    "auc": 0.8698,
+    "ic95": [
+     0.795,
+     0.9325
+    ]
+   },
+   "union_minilm": {
+    "auc": 0.8533,
+    "ic95": [
+     0.7713,
+     0.9257
+    ],
+    "ecart_base": {
+     "ecart": -0.0165,
+     "ic95": [
+      -0.0661,
+      0.0407
+     ]
+    }
+   },
+   "union_e5": {
+    "auc": 0.8852,
+    "ic95": [
+     0.8087,
+     0.9474
+    ],
+    "ecart_base": {
+     "ecart": 0.0154,
+     "ic95": [
+      -0.0473,
+      0.0773
+     ]
+    }
+   }
+  },
+  "dev_par_origine": {
+   "claire": {
+    "cartes": 34,
+    "demandes": 18,
+    "N": 0.9236,
+    "union_minilm": 0.8785,
+    "union_e5": 0.9792
+   },
+   "david": {
+    "cartes": 70,
+    "demandes": 24,
+    "N": 0.8333,
+    "union_minilm": 0.8297,
+    "union_e5": 0.8288
+   }
+  },
+  "dev_mails": {
+   "cartes": 77,
+   "demandes": 27,
+   "N": 0.8459,
+   "union_minilm": 0.8363,
+   "union_e5": 0.863
+  },
+  "reglage": {
+   "l2": 0.001,
+   "classes_pondérées": true
+  },
+  "verdict": "retenue, dev non concluant",
+  "parite_minilm": {
+   "textes": 2000,
+   "cos_moyen": 1.0,
+   "cos_min": 0.9996
+  }
  }
 }
