@@ -101,6 +101,38 @@ REGLE_ENCODEUR = {
 }
 
 
+# Quatrième règle, validée par Théo le 09/12 avant tout apprentissage : N′, même forme que N
+# (MiniLM, texte normalisé, fiche, une régression par cible, mêmes réglages et même seuil
+# d'alerte, lus dans le rapport du levier 2), appris sur le simulateur + 1 000 phrases Parakweet
+# annotées en sept actions par Claude selon le guide (sans rejugement humain, décision de Théo
+# et David). Aveugle : aucune mesure de N′ avant ce commit.
+REGLE_N_PRIME = {
+    "modele": "N re-appris sur simulateur + 1 000 phrases Parakweet annotées, union simple, "
+    "réglages et seuil d'alerte de N (rapport du levier 2), rien de réglé sur le dev",
+    "perte_f1_action_dev_max": 0.03,  # F1 macro de l'action, dev, face à N
+    "gain_auc_parakweet_min": 0.15,  # AUC « demande », Parakweet tenu à part, face à N
+    "alertes": "N′ ne rate sur le dev aucune alerte que N trouve",
+    "bruit": "« dev non concluant » si la borne basse de l'écart apparié du F1 action est "
+    "sous −0,03",
+    "branchement": "si retenu : une lecture de T-gen et T-démo (accord de Théo à part), "
+    "contrôle du prioriseur M8, ancien N gardé à côté ; mode par défaut inchangé (règles)",
+}
+N_PRIME_PATH = Path(__file__).with_name("comprendre_candidat_nprime.npz")
+
+
+def verdict_n_prime(f1_gap: float, f1_gap_low: float, auc_gain: float, alerts_missed: int) -> str:
+    """Le verdict de N′ face à N (écarts N′ − N), seuils de REGLE_N_PRIME."""
+    if (
+        f1_gap < -REGLE_N_PRIME["perte_f1_action_dev_max"]
+        or auc_gain < REGLE_N_PRIME["gain_auc_parakweet_min"]
+        or alerts_missed > 0
+    ):
+        return "rejeté"
+    if f1_gap_low < -REGLE_N_PRIME["perte_f1_action_dev_max"]:
+        return "retenu, dev non concluant"
+    return "retenu"
+
+
 def verdict(dev_gap: float, dev_gap_low: float, parakweet_gain: float, rule: dict = REGLE) -> str:
     """Le verdict d'une union face à sa base : écarts d'AUC union − base, seuils de `rule`."""
     if dev_gap < -rule["perte_dev_max"] or parakweet_gain < rule["gain_parakweet_min"]:
@@ -561,6 +593,113 @@ def union_summary(result: dict) -> str:
     return "\n".join(lines)
 
 
+# --- N′ : N re-appris avec les phrases Parakweet annotées ----------------------------------------
+
+
+def annotated_codes(labels: dict[int, dict[str, str]], target: str) -> np.ndarray:
+    """Les étiquettes de Claude d'une cible, en codes de C.TARGETS, dans l'ordre des indices."""
+    return np.array([C.TARGETS[target].index(labels[i][target]) for i in sorted(labels)])
+
+
+def n_prime(
+    embedder: Embedder | None = None,
+    cache: VectorCache | None = None,
+    model_path: Path = C.CANDIDATE_PATH,
+    report_path: Path = C.TEXT_REPORT_PATH,
+    directory: Path = PARAKWEET_DIR,
+    annotations: Path = ANNOTATION_DIR,
+    series: Path = C.SERIES,
+    corpora: dict[str, Path] = C.CORPORA,
+    out_path: Path = N_PRIME_PATH,
+    log: Callable[[str], None] = lambda _: None,
+) -> dict:
+    """Quatrième règle : N′ appris sur le simulateur et les phrases annotées, avec les réglages
+    de N, puis mesuré face à N sur le dev (F1 de l'action, alertes) et sur Parakweet tenu à
+    part (AUC « demande »). N′ est enregistré à part : `comprendre_candidat.npz` ne change pas."""
+    embedder = embedder or FastEmbedder(DEFAULT_MODEL)
+    cache = cache or VectorCache(cache_path(embedder))
+    variant = json.loads(report_path.read_text(encoding="utf-8"))["variantes"][C.CANDIDATE]
+    fiche, texte = variant["fiche"], variant["texte"]
+    reference = C.Reference.load(model_path)
+    if (reference.fiche, reference.texte) != (fiche, texte):
+        raise ValueError("N et le rapport du levier 2 ne disent pas la même entrée")
+
+    def design(cards: Sequence[dict]) -> np.ndarray:
+        return C.design(cards, embedder, fiche, cache, texte)
+
+    log("simulateur…")
+    examples, _ = C.training_examples(corpora)
+    X_sim = design([e.card for e in examples])
+    sentences, y_pk = load_parakweet(directory)
+    labels = load_annotations(annotations)
+    held = holdout(y_pk)
+    if held[sorted(labels)].any():
+        raise ValueError("une phrase annotée est dans le tenu à part")
+    X_ann = design([parakweet_card(sentences[i], i) for i in sorted(labels)])
+    X = np.vstack([X_sim, X_ann])
+    models = {}
+    for target, classes in C.TARGETS.items():
+        cfg = variant["metiers"][target]["configuration"]
+        config = C.Config(cfg["l2"], cfg["classes_pondérées"])
+        y = np.r_[C._codes(examples, target), annotated_codes(labels, target)]
+        log(f"{target} : {config.as_dict()}, {len(y)} exemples")
+        models[target] = C.fit_softmax(X, y, len(classes), config)
+    candidate = C.Reference(
+        models, variant["alerte_rappel_095"]["seuil"], embedder.name, fiche, texte
+    )
+    candidate.save(out_path)
+
+    log("mesures…")
+    cards, origins, truth = C._dev_set(series)
+    X_dev = design(cards)
+    pred = {"N": C._predictions(reference, X_dev), "N′": C._predictions(candidate, X_dev)}
+    f1 = {k: C._f1_action(p["action"], truth["action"]) for k, p in pred.items()}
+    low, high = C.paired_diff_ci(
+        C._f1_action, pred["N′"]["action"], pred["N"]["action"], truth["action"]
+    )
+    alerts = np.flatnonzero(truth["alerte"] == 1)
+    found = {k: {int(i) for i in alerts if p["alerte"][i] == 1} for k, p in pred.items()}
+    X_held = design([parakweet_card(sentences[i], i) for i in np.flatnonzero(held)])
+    scores = {"N": n_demand_score(reference, X_held), "N′": n_demand_score(candidate, X_held)}
+    pk = measure(scores, y_pk[held], "N")
+    k_urg = len(C.TARGETS["urgence"])
+    result = {
+        "exemples": {"simulateur": len(examples), "parakweet_annotees": len(labels)},
+        "dev_f1_action": {
+            "N": _r(f1["N"]),
+            "N′": _r(f1["N′"]),
+            "ecart": _r(f1["N′"] - f1["N"]),
+            "ic95": [_r(low), _r(high)],
+        },
+        "dev_f1_urgence": {
+            k: _r(C.f1_macro(p["urgence"], truth["urgence"], k_urg)) for k, p in pred.items()
+        },
+        "dev_f1_action_par_origine": {
+            origin: {
+                k: _r(C._f1_action(p["action"][m], truth["action"][m])) for k, p in pred.items()
+            }
+            for origin in sorted(set(origins))
+            for m in [np.array(origins) == origin]
+        },
+        "dev_alertes": {
+            "reelles": len(alerts),
+            **{k: len(v) for k, v in found.items()},
+            "ratees_par_N′": len(found["N"] - found["N′"]),
+        },
+        "parakweet_tenu_auc_demande": pk,
+        "reglages": {t: variant["metiers"][t]["configuration"] for t in C.TARGETS},
+        "modele": out_path.name,
+        "modele_sha256": C._sha(out_path),
+    }
+    result["verdict"] = verdict_n_prime(
+        result["dev_f1_action"]["ecart"],
+        result["dev_f1_action"]["ic95"][0],
+        pk["N′"]["ecart_base"]["ecart"],
+        result["dev_alertes"]["ratees_par_N′"],
+    )
+    return result
+
+
 # --- encodeurs plus gros, encodés sur le serveur GPU ---------------------------------------------
 
 GPU_DIR = CACHE_DIR / "gpu"
@@ -707,6 +846,11 @@ def main(argv: list[str]) -> int:
         return 0
     if argv == ["--tirer-annotation"]:
         print(f"{export_annotation()} phrases → {ANNOTATION_DIR / 'a_annoter.tsv'}")
+        return 0
+    if argv == ["--n-prime"]:
+        result = n_prime(log=lambda line: print(line, flush=True))
+        _save("n_prime", result, "regle_n_prime", REGLE_N_PRIME)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
         return 0
     if argv == ["--serie-theo"]:
         print(f"→ {export_theo_sample()}")

@@ -197,6 +197,23 @@ def test_serie_de_theo_a_l_aveugle(tmp_path: Path) -> None:
     assert {t["task_id"] for t in tasks} <= {task_id for task_id, _ in session.plan}
 
 
+def test_verdict_de_n_prime() -> None:
+    assert T.verdict_n_prime(-0.01, 0.0, 0.2, 0) == "retenu"
+    assert T.verdict_n_prime(-0.01, -0.08, 0.2, 0) == "retenu, dev non concluant"
+    assert T.verdict_n_prime(-0.04, 0.0, 0.2, 0) == "rejeté"
+    assert T.verdict_n_prime(0.02, 0.0, 0.1, 0) == "rejeté"
+    assert T.verdict_n_prime(0.02, 0.0, 0.2, 1) == "rejeté"
+
+
+def test_codes_des_annotations() -> None:
+    labels = {
+        5: {"action": "rien", "urgence": "normal", "alerte": "oui"},
+        2: {"action": "repondre", "urgence": "urgent", "alerte": "non"},
+    }
+    assert T.annotated_codes(labels, "action").tolist() == [0, 6]
+    assert T.annotated_codes(labels, "alerte").tolist() == [0, 1]
+
+
 def test_tete_binaire_et_validation_croisee() -> None:
     rng = np.random.default_rng(0)
     y = np.array([0, 1] * 20)
