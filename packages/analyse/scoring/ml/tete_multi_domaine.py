@@ -21,6 +21,13 @@ des chiffres sont commités.
     uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --union
     uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --union-hybride
 
+Encodeurs plus gros (serveur GPU de l'école, `encoder_gpu.py`) :
+
+    uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --exporter-textes
+    (serveur) python3 encoder_gpu.py textes.jsonl sortie
+    uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --importer <e5.npz> e5
+    uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --encodeurs
+
 La règle de décision (`REGLE`, `verdict`) est écrite et commitée avant toute mesure de l'union,
 validée par Théo le 09/12.
 """
@@ -75,13 +82,38 @@ REGLE_HYBRIDE = REGLE | {
 }
 
 
-def verdict(dev_gap: float, dev_gap_low: float, parakweet_gain: float) -> str:
-    """Le verdict d'une union face à la tête simulateur : écarts d'AUC union − simulateur."""
-    if dev_gap < -REGLE["perte_dev_max"] or parakweet_gain < REGLE["gain_parakweet_min"]:
+# Troisième règle, PROPOSÉE le 09/12 (à valider par Théo avant l'heure GPU) : un encodeur plus
+# gros, gelé, encodé sur le serveur de l'école. Aveugle : aucun vecteur e5 ou bge n'a été mesuré.
+REGLE_ENCODEUR = {
+    "candidats": "MiniLM (fastembed, local, celui de N), multilingual-e5-large, bge-m3 (GPU, "
+    "sentence-transformers fp16, vecteurs normés)",
+    "choix": "AUC en validation croisée 5 plis d'une tête texte seul, sur les 80 % appris de "
+    "Parakweet seulement (ni le dev ni le tenu à part) ; MiniLM reste s'il n'est pas battu "
+    "d'au moins 0,01 (G3 : le plus simple)",
+    "tete": "union simple simulateur + Parakweet (80 %), texte + fiche, Config(1e-3, True)",
+    "perte_dev_max": 0.03,  # face à N, sur le dev
+    "gain_parakweet_min": 0.05,  # face à l'union hybride MiniLM, sur Parakweet tenu à part
+    "bruit": REGLE["bruit"],
+    "portee": "retenue = argument pour un encodeur plus gros ; e5/bge sont ~10 fois plus lents "
+    "que MiniLM sur processeur (latence M10 déjà au-delà de 3 s) : pas une livraison",
+    "parite": "MiniLM réencodé sur GPU comparé au cache local (cosinus), contrôle seulement",
+}
+
+
+def verdict(dev_gap: float, dev_gap_low: float, parakweet_gain: float, rule: dict = REGLE) -> str:
+    """Le verdict d'une union face à sa base : écarts d'AUC union − base, seuils de `rule`."""
+    if dev_gap < -rule["perte_dev_max"] or parakweet_gain < rule["gain_parakweet_min"]:
         return "rejetée"
-    if dev_gap_low < -REGLE["perte_dev_max"]:
+    if dev_gap_low < -rule["perte_dev_max"]:
         return "retenue, dev non concluant"
     return "retenue"
+
+
+def choose_encoder(cv: dict[str, float], reference: str = "minilm", margin: float = 0.01) -> str:
+    """L'encodeur au meilleur AUC de validation croisée, s'il bat la référence d'au moins
+    `margin` ; sinon la référence, plus simple et plus rapide."""
+    best = max(cv, key=lambda name: (cv[name], name == reference))
+    return best if cv[best] - cv[reference] >= margin else reference
 
 
 def choose(verdicts: dict[str, str]) -> str | None:
@@ -402,6 +434,131 @@ def union_summary(result: dict) -> str:
     return "\n".join(lines)
 
 
+# --- encodeurs plus gros, encodés sur le serveur GPU ---------------------------------------------
+
+GPU_DIR = CACHE_DIR / "gpu"
+GPU_MODELS = {  # nom court d'`encoder_gpu.MODELS` → nom de l'embedder (clé du cache)
+    "minilm": f"gpu:{DEFAULT_MODEL}",
+    "e5": "gpu:intfloat/multilingual-e5-large|query: ",
+    "bge": "gpu:BAAI/bge-m3",
+}
+
+
+class PrecomputedEmbedder:
+    """Un encodeur dont tous les vecteurs sont déjà dans le cache (calculés sur le serveur)."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def embed(self, texts: Sequence[str]) -> np.ndarray:
+        raise KeyError(f"{len(texts)} textes absents du cache de {self.name} : réexporter")
+
+
+def _all_cards(corpora: dict[str, Path], directory: Path, series: Path) -> list[dict]:
+    examples, _ = C.training_examples(corpora)
+    sentences, _ = load_parakweet(directory)
+    dev, _, _ = C._dev_set(series)
+    pk = [parakweet_card(s, n) for n, s in enumerate(sentences)]
+    return [e.card for e in examples] + pk + dev
+
+
+def export_texts(
+    path: Path = GPU_DIR / "textes.jsonl",
+    corpora: dict[str, Path] = C.CORPORA,
+    directory: Path = PARAKWEET_DIR,
+    series: Path = C.SERIES,
+) -> int:
+    """Les textes à encoder sur le serveur, sans doublon ni étiquette : ce que lit l'encodeur."""
+    texts = list(
+        dict.fromkeys(
+            C.encoder_text(c, "normalise") for c in _all_cards(corpora, directory, series)
+        )
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as f:
+        for text in texts:
+            f.write(json.dumps({"t": text}, ensure_ascii=False) + "\n")
+    return len(texts)
+
+
+def import_vectors(npz: Path, short: str) -> Path:
+    """Range les vecteurs rapportés du serveur dans un cache local, clés comme `VectorCache`."""
+    embedder = PrecomputedEmbedder(GPU_MODELS[short])
+    cache = VectorCache(cache_path(embedder))
+    with np.load(npz) as data:
+        for text, vector in zip(data["texts"].tolist(), data["vectors"], strict=True):
+            cache.vectors[VectorCache.key(embedder, text)] = vector
+    cache.save()
+    return cache_path(embedder)
+
+
+def parity(local: VectorCache, gpu: VectorCache, texts: Sequence[str]) -> dict:
+    """Cosinus entre MiniLM local (fastembed) et MiniLM réencodé sur GPU, mêmes textes."""
+    a = local.embed(FastEmbedder(DEFAULT_MODEL), texts)
+    b = gpu.embed(PrecomputedEmbedder(GPU_MODELS["minilm"]), texts)
+    cos = (a * b).sum(axis=1)
+    return {"textes": len(texts), "cos_moyen": _r(cos.mean()), "cos_min": _r(cos.min())}
+
+
+def encodeurs(
+    candidates: dict[str, tuple[Embedder, VectorCache]],
+    model_path: Path = C.CANDIDATE_PATH,
+    directory: Path = PARAKWEET_DIR,
+    series: Path = C.SERIES,
+    corpora: dict[str, Path] = C.CORPORA,
+    log: Callable[[str], None] = lambda _: None,
+) -> dict:
+    """Troisième règle : choix de l'encodeur sur Parakweet appris seul, puis l'union hybride de
+    cet encodeur face à N (dev) et à l'union hybride MiniLM (Parakweet tenu à part)."""
+    n_fiche = len(C.FEATURE_NAMES)
+    reference = C.Reference.load(model_path)
+    examples, _ = C.training_examples(corpora)
+    y_sim = demand_of_codes(C._codes(examples, "action"))
+    sentences, y_pk = load_parakweet(directory)
+    pk_cards = [parakweet_card(s, n) for n, s in enumerate(sentences)]
+    held = holdout(y_pk)
+    cards, origins, truth = C._dev_set(series)
+    y_dev = demand_of_codes(truth["action"])
+    inputs = {}
+    for name, (embedder, cache) in candidates.items():
+        log(f"{name} : vecteurs…")
+        inputs[name] = tuple(
+            _design(c, embedder, cache) for c in ([e.card for e in examples], pk_cards, cards)
+        )
+    cv = {
+        name: _r(cross_validated_auc(X_pk[~held, :-n_fiche], y_pk[~held]))
+        for name, (_, X_pk, _) in inputs.items()
+    }
+    chosen = choose_encoder(cv)
+    log(f"validation croisée sur Parakweet appris : {cv} → {chosen}")
+    on_pk = {"N": n_demand_score(reference, inputs["minilm"][1][held])}
+    on_dev = {"N": n_demand_score(reference, inputs["minilm"][2])}
+    for name in dict.fromkeys(("minilm", chosen)):
+        X_sim, X_pk, X_dev = inputs[name]
+        log(f"{name} : union hybride…")
+        head = fit_head(np.vstack([X_sim, X_pk[~held]]), np.r_[y_sim, y_pk[~held]])
+        on_pk[f"union_{name}"] = head_score(head, X_pk[held])
+        on_dev[f"union_{name}"] = head_score(head, X_dev)
+    result = {
+        "validation_croisee_parakweet": cv,
+        "choisi": chosen,
+        "parakweet_tenu": measure(on_pk, y_pk[held], "union_minilm"),
+        "dev": measure(on_dev, y_dev, "N"),
+        "dev_par_origine": by_origin(on_dev, y_dev, origins),
+        "dev_mails": by_origin(on_dev, y_dev, [c["source"] for c in cards]).get("mail", {}),
+        "reglage": HEAD_CONFIG.as_dict(),
+    }
+    if chosen != "minilm":
+        dev_gap = result["dev"][f"union_{chosen}"]["ecart_base"]
+        pk_gap = result["parakweet_tenu"][f"union_{chosen}"]["ecart_base"]
+        result["verdict"] = verdict(
+            dev_gap["ecart"], dev_gap["ic95"][0], pk_gap["ecart"], REGLE_ENCODEUR
+        )
+    else:
+        result["verdict"] = "MiniLM non battu sur Parakweet appris : rien à juger"
+    return result
+
+
 def _save(key: str, value: dict, rule_key: str = "regle", rule: dict = REGLE) -> None:
     report = json.loads(REPORT_PATH.read_text(encoding="utf-8")) if REPORT_PATH.exists() else {}
     report.update({rule_key: rule, key: value})
@@ -420,6 +577,29 @@ def main(argv: list[str]) -> int:
         _save("union", result)
         print(union_summary(result))
         print(f"→ {REPORT_PATH.name}")
+        return 0
+    if argv == ["--exporter-textes"]:
+        print(f"{export_texts()} textes → {GPU_DIR / 'textes.jsonl'}")
+        return 0
+    if len(argv) == 3 and argv[0] == "--importer":
+        print(f"→ {import_vectors(Path(argv[1]), argv[2])}")
+        return 0
+    if argv == ["--encodeurs"]:
+        local = FastEmbedder(DEFAULT_MODEL)
+        candidates: dict[str, tuple[Embedder, VectorCache]] = {
+            "minilm": (local, VectorCache(cache_path(local)))
+        }
+        for short in ("e5", "bge"):
+            gpu = PrecomputedEmbedder(GPU_MODELS[short])
+            candidates[short] = (gpu, VectorCache(cache_path(gpu)))
+        result = encodeurs(candidates, log=lambda line: print(line, flush=True))
+        gpu_minilm = VectorCache(cache_path(PrecomputedEmbedder(GPU_MODELS["minilm"])))
+        if gpu_minilm.vectors:
+            lines = (GPU_DIR / "textes.jsonl").read_text(encoding="utf-8").splitlines()
+            texts = [json.loads(line)["t"] for line in lines if line]
+            result["parite_minilm"] = parity(candidates["minilm"][1], gpu_minilm, texts[:2000])
+        _save("encodeurs", result, "regle_encodeur", REGLE_ENCODEUR)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
         return 0
     if argv == ["--union-hybride"]:
         result = union(log=lambda line: print(line, flush=True), fiche=True)

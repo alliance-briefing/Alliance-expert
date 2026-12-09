@@ -119,6 +119,40 @@ def test_regle_hybride_garde_les_seuils() -> None:
     assert T.REGLE_HYBRIDE["aveugle"] is False and T.REGLE_HYBRIDE["base"].startswith("N")
 
 
+def test_choix_de_l_encodeur() -> None:
+    assert T.choose_encoder({"minilm": 0.87, "e5": 0.875, "bge": 0.86}) == "minilm"
+    assert T.choose_encoder({"minilm": 0.87, "e5": 0.90, "bge": 0.91}) == "bge"
+    assert T.choose_encoder({"minilm": 0.87, "e5": 0.88}) == "e5"
+
+
+def test_verdict_avec_la_regle_encodeur() -> None:
+    assert T.verdict(-0.01, 0.0, 0.06, T.REGLE_ENCODEUR) == "retenue"
+    assert T.verdict(-0.01, 0.0, 0.04, T.REGLE_ENCODEUR) == "rejetée"
+    assert T.verdict(-0.01, 0.0, 0.04) == "rejetée"  # règle 1 : gain de 0,15 exigé
+
+
+def test_vecteurs_du_serveur_importes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(T, "cache_path", lambda e: tmp_path / "cache.npz")
+    npz = tmp_path / "e5.npz"
+    vectors = np.eye(2, dtype=np.float32)
+    np.savez(npz, texts=np.array(["un", "deux"]), vectors=vectors)
+    path = T.import_vectors(npz, "e5")
+    embedder = T.PrecomputedEmbedder(T.GPU_MODELS["e5"])
+    cache = T.VectorCache(path)
+    assert np.array_equal(cache.embed(embedder, ["deux", "un"]), vectors[::-1])
+    with pytest.raises(KeyError):
+        cache.embed(embedder, ["trois"])
+
+
+def test_script_du_serveur_lit_les_textes(tmp_path: Path) -> None:
+    from packages.analyse.scoring.ml import encoder_gpu
+
+    path = tmp_path / "textes.jsonl"
+    path.write_text('{"t": "Mail : bonjour"}\n\n{"t": "é"}\n', encoding="utf-8")
+    assert encoder_gpu.read_texts(path) == ["Mail : bonjour", "é"]
+    assert set(encoder_gpu.MODELS) == set(T.GPU_MODELS)
+
+
 def test_tete_binaire_et_validation_croisee() -> None:
     rng = np.random.default_rng(0)
     y = np.array([0, 1] * 20)
