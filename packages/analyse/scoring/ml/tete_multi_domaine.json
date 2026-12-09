@@ -175,5 +175,197 @@
    "l2": 0.001,
    "classes_pondérées": true
   }
+ },
+ "regle_hybride": {
+  "base": "N, le modèle livré (P(demande) = somme des actions demandes) ; tête simulateur binaire hybride affichée pour référence",
+  "perte_dev_max": 0.03,
+  "gain_parakweet_min": 0.15,
+  "parakweet_tenu": "20 % stratifié, graine 0 ; les têtes n'apprennent que sur les 80 %",
+  "ordre": "union simple d'abord ; union pondérée seulement si l'union simple est rejetée",
+  "bruit": "valeurs ponctuelles pour le verdict ; « dev non concluant » si la borne basse de l'intervalle apparié de l'écart sur le dev est sous −0,03",
+  "entree": "384 colonnes + fiche ; la tête Parakweet seule reste sur le texte (fiche quasi constante à l'apprentissage)",
+  "descriptif": "dev réduit aux mails (77 cartes) et par origine, hors verdict",
+  "portee": "retenue = l'apprentissage sur le domaine visé tient avec la fiche, argument pour la demande de mails réels ; pas une livraison (tête binaire, N a 7 actions)",
+  "aveugle": false
+ },
+ "union_hybride": {
+  "base": "N",
+  "exemples": {
+   "simulateur": 23390,
+   "simulateur_demandes": 9190,
+   "parakweet_appris": 3719,
+   "parakweet_tenu": 930,
+   "parakweet_tenu_demandes": 406,
+   "dev": 104,
+   "dev_demandes": 42
+  },
+  "parakweet_tenu": {
+   "N": {
+    "auc": 0.6172,
+    "ic95": [
+     0.5856,
+     0.6538
+    ]
+   },
+   "simulateur": {
+    "auc": 0.6008,
+    "ic95": [
+     0.5667,
+     0.6363
+    ],
+    "ecart_base": {
+     "ecart": -0.0164,
+     "ic95": [
+      -0.0412,
+      0.008
+     ]
+    }
+   },
+   "parakweet": {
+    "auc": 0.8775,
+    "ic95": [
+     0.8539,
+     0.8993
+    ],
+    "ecart_base": {
+     "ecart": 0.2603,
+     "ic95": [
+      0.2202,
+      0.2981
+     ]
+    }
+   },
+   "union": {
+    "auc": 0.8136,
+    "ic95": [
+     0.7865,
+     0.8414
+    ],
+    "ecart_base": {
+     "ecart": 0.1963,
+     "ic95": [
+      0.1626,
+      0.2282
+     ]
+    }
+   },
+   "union_ponderee": {
+    "auc": 0.8603,
+    "ic95": [
+     0.8358,
+     0.8844
+    ],
+    "ecart_base": {
+     "ecart": 0.243,
+     "ic95": [
+      0.2048,
+      0.2775
+     ]
+    }
+   }
+  },
+  "dev": {
+   "N": {
+    "auc": 0.8698,
+    "ic95": [
+     0.795,
+     0.9325
+    ]
+   },
+   "simulateur": {
+    "auc": 0.8399,
+    "ic95": [
+     0.761,
+     0.9071
+    ],
+    "ecart_base": {
+     "ecart": -0.03,
+     "ic95": [
+      -0.0742,
+      0.0229
+     ]
+    }
+   },
+   "parakweet": {
+    "auc": 0.6843,
+    "ic95": [
+     0.5635,
+     0.7941
+    ],
+    "ecart_base": {
+     "ecart": -0.1855,
+     "ic95": [
+      -0.2953,
+      -0.0801
+     ]
+    }
+   },
+   "union": {
+    "auc": 0.8533,
+    "ic95": [
+     0.7713,
+     0.9257
+    ],
+    "ecart_base": {
+     "ecart": -0.0165,
+     "ic95": [
+      -0.0661,
+      0.0407
+     ]
+    }
+   },
+   "union_ponderee": {
+    "auc": 0.8353,
+    "ic95": [
+     0.747,
+     0.9141
+    ],
+    "ecart_base": {
+     "ecart": -0.0346,
+     "ic95": [
+      -0.0867,
+      0.027
+     ]
+    }
+   }
+  },
+  "dev_par_origine": {
+   "claire": {
+    "cartes": 34,
+    "demandes": 18,
+    "N": 0.9236,
+    "simulateur": 0.8646,
+    "parakweet": 0.8924,
+    "union": 0.8785,
+    "union_ponderee": 0.8924
+   },
+   "david": {
+    "cartes": 70,
+    "demandes": 24,
+    "N": 0.8333,
+    "simulateur": 0.8188,
+    "parakweet": 0.5489,
+    "union": 0.8297,
+    "union_ponderee": 0.7935
+   }
+  },
+  "dev_mails": {
+   "cartes": 77,
+   "demandes": 27,
+   "N": 0.8459,
+   "simulateur": 0.8259,
+   "parakweet": 0.7748,
+   "union": 0.8363,
+   "union_ponderee": 0.8
+  },
+  "verdicts": {
+   "union": "retenue, dev non concluant",
+   "union_ponderee": "rejetée"
+  },
+  "retenue": "union",
+  "reglage": {
+   "l2": 0.001,
+   "classes_pondérées": true
+  }
  }
 }
