@@ -66,6 +66,14 @@ brief : textes et actions recommandées ne reprennent que les titres.
   Conclusion : la tête doit apprendre sur du texte du domaine visé, d'où la demande de mails
   réels de managers à Alliance Experts (ni plus de gabarits, ni réajustement de MiniLM sur le
   simulateur : 0,945 sur le simulateur, 0,30 sur le réel).
+- **Un encodeur plus gros aide à comprendre le texte réel (09/12, troisième règle, aveugle)** :
+  MiniLM, multilingual-e5-large et bge-m3, gelés, encodés sur le serveur GPU de l'école ;
+  l'encodeur est choisi sur les phrases Parakweet d'apprentissage seules (validation croisée :
+  MiniLM 0,859, e5 0,876, bge 0,860 → e5). La même union (simulateur + Parakweet, texte et fiche)
+  passe avec e5 à 0,881 sur Parakweet tenu à part (+0,068 [+0,04 ; +0,10] face à MiniLM) et à
+  0,885 sur le jeu de développement (+0,015 [−0,05 ; +0,08] face à N, dans le bruit). Ce n'est
+  pas une livraison : e5-large est environ 10 fois plus lent que MiniLM sur processeur, alors que
+  la latence du mode appris dépasse déjà 3 s, et la tête reste binaire.
 - **Jugement de Claude à l'entraînement, de Théo à la mesure** pour la priorité : sur T-gen, le
   modèle perd contre les règles sur les paires mail / tâche (0,756 contre 0,854), où Théo donne
   plus de poids au retard d'une tâche que les critères de Claude.
@@ -91,7 +99,10 @@ uv run python -m packages.analyse.scoring.ml.prioriser --echelle              # 
 uv run python -m packages.analyse.scoring.ml.selection --valider              # réglage de T et K
 uv run python -m packages.analyse.scoring.ml.selection --latence              # latence (M10)
 uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --union-hybride  # Parakweet, 09/12
+uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --encodeurs      # e5, bge (GPU)
 ```
+Les vecteurs e5 et bge se calculent sur un GPU avec `scoring/ml/encoder_gpu.py` (étapes dans
+l'en-tête de `tete_multi_domaine.py`), puis s'importent avec `--importer`.
 Parakweet (Apache 2.0, `github.com/ParakweetLabs/EmailIntentDataSet`, `src/resources/*.txt`) se
 télécharge dans `~/.cache/alliance-briefing/parakweet/`, jamais dans le dépôt.
 Les mesures sur les jeux gelés (`--mesurer`, `--mesurer-candidat`, `--mesurer-affaires`,
