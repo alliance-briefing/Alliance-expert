@@ -59,6 +59,50 @@ def test_demande_exclut_informer_et_rien() -> None:
     assert T.demand_of_codes(codes).tolist() == [1, 0, 0, 1]
 
 
+def test_tenu_a_part_stratifie() -> None:
+    y = np.array([0] * 10 + [1] * 5)
+    held = T.holdout(y)
+    assert held.sum() == 3 and (held & (y == 1)).sum() == 1
+    assert np.array_equal(held, T.holdout(y))
+
+
+def test_chaque_domaine_pese_autant() -> None:
+    w = T.domain_weights(np.array([0, 0, 0, 1]))
+    assert w[:3].sum() == pytest.approx(w[3:].sum())
+
+
+def test_poids_par_exemple_vaut_un_doublon() -> None:
+    rng = np.random.default_rng(1)
+    X, y = rng.normal(size=(30, 2)), np.array([0, 1, 1] * 10)
+    weighted = C.fit_softmax(X, y, 2, T.HEAD_CONFIG, sample_weight=np.r_[2.0, np.ones(29)])
+    doubled = C.fit_softmax(np.vstack([X[:1], X]), np.r_[y[:1], y], 2, T.HEAD_CONFIG)
+    # même perte à la standardisation près : les probabilités restent très proches
+    assert np.allclose(weighted.proba(X), doubled.proba(X), atol=0.05)
+    plain = C.fit_softmax(X, y, 2, T.HEAD_CONFIG)
+    same = C.fit_softmax(X, y, 2, T.HEAD_CONFIG, sample_weight=np.ones(30))
+    assert np.allclose(plain.W, same.W)
+
+
+def test_mesure_et_origines() -> None:
+    y = np.array([0, 1] * 10)
+    scores = {"simulateur": y + 0.1 * np.arange(20), "union": y * 1.0}
+    result = T.measure(scores, y)
+    assert result["union"]["auc"] == 1.0
+    assert "ecart_base" in result["union"] and "ecart_base" not in result["simulateur"]
+    origins = ["a"] * 10 + ["b"] * 9 + ["c"]
+    assert set(T.by_origin(scores, y, origins)) == {"a", "b"}
+    summary = T.union_summary(
+        {
+            "parakweet_tenu": {h: result["union"] for h in T.HEADS},
+            "dev": {h: result["simulateur"] for h in T.HEADS},
+            "N_reference": {"parakweet_tenu": 0.6, "dev": 0.87},
+            "verdicts": {},
+            "retenue": None,
+        }
+    )
+    assert "N (référence)" in summary
+
+
 def test_tete_binaire_et_validation_croisee() -> None:
     rng = np.random.default_rng(0)
     y = np.array([0, 1] * 20)

@@ -18,6 +18,7 @@ du dépôt, dans `~/.cache/alliance-briefing/parakweet/` : règle « aucune donn
 des chiffres sont commités.
 
     uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --croisement
+    uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --union
 
 La règle de décision (`REGLE`, `verdict`) est écrite et commitée avant toute mesure de l'union,
 validée par Théo le 09/12.
@@ -27,7 +28,7 @@ from __future__ import annotations
 
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -205,14 +206,185 @@ def croisement(
     }
 
 
+HELD_OUT_SHARE = 0.2
+HEADS = ("simulateur", "parakweet", "union", "union_ponderee")
+
+
+def holdout(y: np.ndarray, share: float = HELD_OUT_SHARE, seed: int = SEED) -> np.ndarray:
+    """Masque des exemples tenus à part : `share` de chaque classe, tirés à graine fixe."""
+    rng = np.random.default_rng(seed)
+    held = np.zeros(len(y), dtype=bool)
+    for c in np.unique(y):
+        idx = rng.permutation(np.flatnonzero(y == c))
+        held[idx[: round(share * len(idx))]] = True
+    return held
+
+
+def domain_weights(domains: np.ndarray) -> np.ndarray:
+    """Poids par exemple pour que chaque domaine pèse autant au total."""
+    names, inverse, counts = np.unique(domains, return_inverse=True, return_counts=True)
+    return (len(domains) / (len(names) * counts))[inverse]
+
+
+def auc_ci(
+    scores: np.ndarray, y: np.ndarray, draws: int = C.DIFF_DRAWS, seed: int = SEED
+) -> tuple[float, float]:
+    """Intervalle à 95 % de l'AUC par rééchantillonnage des exemples (graine fixe, G2)."""
+    rng = np.random.default_rng(seed)
+    values = []
+    for _ in range(draws):
+        idx = rng.integers(0, len(y), len(y))
+        values.append(auc(scores[idx], y[idx]))
+    low, high = np.percentile(values, [2.5, 97.5])
+    return float(low), float(high)
+
+
+def _r(x: float) -> float:
+    return round(float(x), 4)
+
+
+def measure(
+    scores: dict[str, np.ndarray], y: np.ndarray, base: str = "simulateur"
+) -> dict[str, dict]:
+    """AUC de chaque tête avec son intervalle, et son écart apparié à la base."""
+    out = {}
+    for name, s in scores.items():
+        low, high = auc_ci(s, y)
+        entry = {"auc": _r(auc(s, y)), "ic95": [_r(low), _r(high)]}
+        if name != base:
+            d_low, d_high = C.paired_diff_ci(auc, s, scores[base], y)
+            gap = auc(s, y) - auc(scores[base], y)
+            entry["ecart_base"] = {"ecart": _r(gap), "ic95": [_r(d_low), _r(d_high)]}
+        out[name] = entry
+    return out
+
+
+def by_origin(scores: dict[str, np.ndarray], y: np.ndarray, origins: Sequence[str]) -> dict:
+    """AUC du dev par origine des cartes (descriptif, hors verdict)."""
+    origins_arr = np.array(origins)
+    out = {}
+    for origin in sorted(set(origins)):
+        mask = origins_arr == origin
+        if len(set(y[mask].tolist())) < 2:
+            continue
+        out[origin] = {"cartes": int(mask.sum()), "demandes": int(y[mask].sum())} | {
+            name: _r(auc(s[mask], y[mask])) for name, s in scores.items()
+        }
+    return out
+
+
+def union(
+    embedder: Embedder | None = None,
+    cache: VectorCache | None = None,
+    model_path: Path = C.CANDIDATE_PATH,
+    directory: Path = PARAKWEET_DIR,
+    series: Path = C.SERIES,
+    corpora: dict[str, Path] = C.CORPORA,
+    log: Callable[[str], None] = lambda _: None,
+) -> dict:
+    """Étape 3 : quatre têtes binaires, mesurées sur Parakweet tenu à part et sur le dev,
+    puis le verdict de la règle fixée avant la mesure."""
+    embedder = embedder or FastEmbedder(DEFAULT_MODEL)
+    cache = cache or VectorCache(cache_path(embedder))
+    reference = C.Reference.load(model_path)
+    log("cartes du simulateur…")
+    examples, _ = C.training_examples(corpora)
+    y_sim = demand_of_codes(C._codes(examples, "action"))
+    log(f"{len(examples)} cartes ; encodage (cache {cache.path})…")
+    X_sim = _design([e.card for e in examples], embedder, cache)[:, :DIMENSION]
+    log("Parakweet et dev…")
+    sentences, y_pk = load_parakweet(directory)
+    X_pk_full = _design([parakweet_card(s, n) for n, s in enumerate(sentences)], embedder, cache)
+    X_pk = X_pk_full[:, :DIMENSION]
+    held = holdout(y_pk)
+    cards, origins, truth = C._dev_set(series)
+    X_dev_full, y_dev = _design(cards, embedder, cache), demand_of_codes(truth["action"])
+    X_dev = X_dev_full[:, :DIMENSION]
+
+    X_union = np.vstack([X_sim, X_pk[~held]])
+    y_union = np.r_[y_sim, y_pk[~held]]
+    domains = np.r_[np.zeros(len(y_sim), dtype=int), np.ones(int((~held).sum()), dtype=int)]
+    log("quatre têtes…")
+    heads = {
+        "simulateur": fit_head(X_sim, y_sim),
+        "parakweet": fit_head(X_pk[~held], y_pk[~held]),
+        "union": fit_head(X_union, y_union),
+        "union_ponderee": C.fit_softmax(
+            X_union, y_union, 2, HEAD_CONFIG, sample_weight=domain_weights(domains)
+        ),
+    }
+    on_pk = {n: head_score(h, X_pk[held]) for n, h in heads.items()}
+    on_dev = {n: head_score(h, X_dev) for n, h in heads.items()}
+    n_scores = {
+        "parakweet_tenu": _r(auc(n_demand_score(reference, X_pk_full[held]), y_pk[held])),
+        "dev": _r(auc(n_demand_score(reference, X_dev_full), y_dev)),
+    }
+    log("mesures…")
+    pk, dev = measure(on_pk, y_pk[held]), measure(on_dev, y_dev)
+    verdicts = {
+        name: verdict(
+            dev[name]["ecart_base"]["ecart"],
+            dev[name]["ecart_base"]["ic95"][0],
+            pk[name]["ecart_base"]["ecart"],
+        )
+        for name in ("union", "union_ponderee")
+    }
+    return {
+        "exemples": {
+            "simulateur": len(y_sim),
+            "simulateur_demandes": int(y_sim.sum()),
+            "parakweet_appris": int((~held).sum()),
+            "parakweet_tenu": int(held.sum()),
+            "parakweet_tenu_demandes": int(y_pk[held].sum()),
+            "dev": len(y_dev),
+            "dev_demandes": int(y_dev.sum()),
+        },
+        "parakweet_tenu": pk,
+        "dev": dev,
+        "dev_par_origine": by_origin(on_dev, y_dev, origins),
+        "N_reference": n_scores,
+        "verdicts": verdicts,
+        "retenue": choose(verdicts),
+        "reglage": HEAD_CONFIG.as_dict(),
+    }
+
+
+def union_summary(result: dict) -> str:
+    lines = [f"{'tête':<16}{'Parakweet tenu':>32}{'dev':>32}"]
+    for name in HEADS:
+        cells = []
+        for part in ("parakweet_tenu", "dev"):
+            e = result[part][name]
+            cell = f"{e['auc']:.3f} [{e['ic95'][0]:.2f};{e['ic95'][1]:.2f}]"
+            if "ecart_base" in e:
+                g = e["ecart_base"]
+                cell += f" {g['ecart']:+.3f} [{g['ic95'][0]:+.2f};{g['ic95'][1]:+.2f}]"
+            cells.append(f"{cell:>32}")
+        lines.append(f"{name:<16}{''.join(cells)}")
+    n = result["N_reference"]
+    lines.append(f"{'N (référence)':<16}{n['parakweet_tenu']:>32.3f}{n['dev']:>32.3f}")
+    lines.append(f"verdicts : {result['verdicts']} ; retenue : {result['retenue']}")
+    return "\n".join(lines)
+
+
+def _save(key: str, value: dict) -> None:
+    report = json.loads(REPORT_PATH.read_text(encoding="utf-8")) if REPORT_PATH.exists() else {}
+    report.update({"regle": REGLE, key: value})
+    REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", "utf-8")
+
+
 def main(argv: list[str]) -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
     if argv == ["--croisement"]:
         result = croisement()
-        report = json.loads(REPORT_PATH.read_text(encoding="utf-8")) if REPORT_PATH.exists() else {}
-        report.update({"regle": REGLE, "croisement": result})
-        REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        _save("croisement", result)
         print(json.dumps(result, ensure_ascii=False, indent=1))
+        return 0
+    if argv == ["--union"]:
+        result = union(log=lambda line: print(line, flush=True))
+        _save("union", result)
+        print(union_summary(result))
+        print(f"→ {REPORT_PATH.name}")
         return 0
     print(__doc__)
     return 2
