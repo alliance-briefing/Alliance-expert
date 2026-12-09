@@ -539,5 +539,88 @@
    "urgent": 8
   },
   "alertes": 3
+ },
+ "regle_n_prime": {
+  "modele": "N re-appris sur simulateur + 1 000 phrases Parakweet annotées, union simple, réglages et seuil d'alerte de N (rapport du levier 2), rien de réglé sur le dev",
+  "perte_f1_action_dev_max": 0.03,
+  "gain_auc_parakweet_min": 0.15,
+  "alertes": "N′ ne rate sur le dev aucune alerte que N trouve",
+  "bruit": "« dev non concluant » si la borne basse de l'écart apparié du F1 action est sous −0,03",
+  "branchement": "si retenu : une lecture de T-gen et T-démo (accord de Théo à part), contrôle du prioriseur M8, ancien N gardé à côté ; mode par défaut inchangé (règles)"
+ },
+ "n_prime": {
+  "exemples": {
+   "simulateur": 23390,
+   "parakweet_annotees": 1000
+  },
+  "dev_f1_action": {
+   "N": 0.4448,
+   "N′": 0.4476,
+   "ecart": 0.0028,
+   "ic95": [
+    -0.0352,
+    0.0444
+   ]
+  },
+  "dev_f1_urgence": {
+   "N": 0.3715,
+   "N′": 0.4077
+  },
+  "dev_f1_action_par_origine": {
+   "claire": {
+    "N": 0.3141,
+    "N′": 0.3206
+   },
+   "david": {
+    "N": 0.4723,
+    "N′": 0.4548
+   }
+  },
+  "dev_alertes": {
+   "reelles": 1,
+   "N": 0,
+   "N′": 0,
+   "ratees_par_N′": 0
+  },
+  "parakweet_tenu_auc_demande": {
+   "N": {
+    "auc": 0.6172,
+    "ic95": [
+     0.5856,
+     0.6538
+    ]
+   },
+   "N′": {
+    "auc": 0.7207,
+    "ic95": [
+     0.6897,
+     0.7529
+    ],
+    "ecart_base": {
+     "ecart": 0.1034,
+     "ic95": [
+      0.0798,
+      0.1267
+     ]
+    }
+   }
+  },
+  "reglages": {
+   "action": {
+    "l2": 0.01,
+    "classes_pondérées": false
+   },
+   "urgence": {
+    "l2": 0.001,
+    "classes_pondérées": false
+   },
+   "alerte": {
+    "l2": 0.001,
+    "classes_pondérées": false
+   }
+  },
+  "modele": "comprendre_candidat_nprime.npz",
+  "modele_sha256": "5b31c93f04cbbf8c578ff162d1d2d79cad372cb374b78cb3f444a832ebf70d75",
+  "verdict": "rejeté"
  }
 }
