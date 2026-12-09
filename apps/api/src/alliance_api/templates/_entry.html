@@ -26,10 +26,13 @@
 
 {% set VERDICTS = [("useful", "Utile"), ("not_useful", "Pas utile"), ("wrong", "Faux")] %}
 
-{# `brief_id` : None si l'utilisateur ne peut pas donner de retour ; `verdict` : son dernier
+{# Panneau de détail : chaque information n'y figure qu'une fois. D'abord ce qui sert à
+   décider (priorité et raisons, extrait), puis le reste seulement s'il apporte du neuf.
+   `brief_id` : None si l'utilisateur ne peut pas donner de retour ; `verdict` : son dernier
    retour sur l'entrée ; `sent` : le retour vient d'être enregistré (confirmation). #}
 {% macro detail(view, section_label, brief_id=none, verdict=none, sent=false) %}
 {% set e = view.entry %}
+{% set s = view.main %}
 <dialog class="drawer" id="d-{{ view.uid }}" aria-labelledby="d-{{ view.uid }}-title">
   <div class="drawer-inner">
     <header class="drawer-head">
@@ -37,22 +40,26 @@
       <button type="button" class="icon-btn" data-close aria-label="Fermer le détail">{{ icon("x", 20) }}</button>
     </header>
 
-    <h2 class="drawer-title" id="d-{{ view.uid }}-title">{{ view.headline }}</h2>
-
-    <div class="meter meter--{{ view.level }}">
-      <div class="meter-text"><strong>Priorité {{ e.priority_score }}/100</strong><span>{{ view.level | capitalize }}</span></div>
-      <div class="meter-track" aria-hidden="true"><span style="--score: {{ e.priority_score }}"></span></div>
+    <div class="drawer-intro">
+      <h2 class="drawer-title" id="d-{{ view.uid }}-title">{{ view.headline }}</h2>
+      <p class="drawer-facts">{{ icon(KIND_ICONS.get(s.kind, "file"), 15) }}<span>{{ view.facts | join(" · ") }}{% if s.important %} <span class="pill pill--coral">important</span>{% endif %}{% if s.unread %} <span class="pill pill--iris">non lu</span>{% endif %}</span></p>
+      {% if view.people %}<p class="drawer-people">{{ view.people[0] }} : {{ view.people[1] }}</p>{% endif %}
     </div>
 
-    <section class="drawer-block">
-      <h3>{{ icon("sparkle", 16) }}Résumé du brief</h3>
-      <p class="summary">{{ e.text }}</p>
+    <section class="meter meter--{{ view.level }}" aria-label="Priorité et raisons">
+      <div class="meter-text"><strong>Priorité {{ e.priority_score }}/100</strong><span>{{ view.level | capitalize }}</span></div>
+      <div class="meter-track" aria-hidden="true"><span style="--score: {{ e.priority_score }}"></span></div>
+      <ul class="reason-chips">{% for reason in e.priority_reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
     </section>
 
+    {% if view.excerpt %}
     <section class="drawer-block">
-      <h3>{{ icon("target", 16) }}Pourquoi c'est dans votre brief</h3>
-      <ul class="reasons">{% for reason in e.priority_reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+      <h3>{{ icon("quote", 16) }}Extrait</h3>
+      <blockquote class="excerpt">« {{ view.excerpt }} »</blockquote>
     </section>
+    {% endif %}
+
+    <a class="btn btn--primary btn--sm drawer-source" href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ icon("external", 16) }}{{ OPEN_IN.get(s.kind, "Voir la source") }}<span class="sr-only"> : {{ s.title or "(sans objet)" }}</span></a>
 
     {% if e.recommended_action %}
     <section class="drawer-block drawer-block--action">
@@ -61,38 +68,31 @@
     </section>
     {% endif %}
 
-    {% if e.claims %}
+    {% if view.takeaways %}
     <section class="drawer-block">
-      <h3>{{ icon("list", 16) }}Points relevés</h3>
-      <ul class="reasons">{% for claim in e.claims %}<li>{{ claim.text }}</li>{% endfor %}</ul>
+      <h3>{{ icon("sparkle", 16) }}Ce qu'il faut retenir</h3>
+      <ul class="reasons">{% for text in view.takeaways %}<li>{{ text }}</li>{% endfor %}</ul>
     </section>
     {% endif %}
 
+    {% if view.linked %}
+    {% set n = view.linked | length %}
     <section class="drawer-block">
-      <h3>{{ icon("file", 16) }}Source{{ "s" if view.sources | length > 1 }} ({{ view.sources | length }})</h3>
-      <ul class="sources">
-        {% for source in view.sources %}
-        <li class="source">
-          <div class="source-head">
-            <span class="source-icon">{{ icon(KIND_ICONS.get(source.kind, "file"), 16) }}</span>
-            <div>
-              <p class="source-kind">{{ KIND_LABELS.get(source.kind, "Élément") }}{% if source.unread %}<span class="pill pill--iris">non lu</span>{% endif %}{% if source.important %}<span class="pill pill--coral">important</span>{% endif %}</p>
-              <p class="source-title">{{ source.title or "(sans objet)" }}</p>
-            </div>
+      <h3>{{ icon("file", 16) }}Élément{{ "s" if n > 1 }} lié{{ "s" if n > 1 }} ({{ n }})</h3>
+      <ul class="linked">
+        {% for source in view.linked %}
+        <li class="linked-item">
+          <span class="source-icon">{{ icon(KIND_ICONS.get(source.kind, "file"), 16) }}</span>
+          <div class="linked-body">
+            <p class="source-title">{{ source.title or "(sans objet)" }}</p>
+            <p class="linked-meta">{{ KIND_LABELS.get(source.kind, "Élément") }}{% if source.sender %} de {{ source.sender }}{% endif %}{% if source.when %} · {{ source.when[:1] | lower }}{{ source.when[1:] }}{% endif %}</p>
           </div>
-          <dl class="facts">
-            {% if source.sender %}<div><dt>{{ "Organisateur" if source.kind == "calendar" else "De" }}</dt><dd>{{ source.sender }}</dd></div>{% endif %}
-            {% if source.recipients %}<div><dt>{{ "Participants" if source.kind == "calendar" else "Assigné à" if source.kind == "task" else "À" }}</dt><dd>{{ source.recipients | join(", ") }}</dd></div>{% endif %}
-            {% if source.kind == "calendar" and source.snippet %}<div><dt>Précisions</dt><dd>{{ source.snippet }}</dd></div>{% endif %}
-            {% if source.due %}<div><dt>Échéance</dt><dd>{{ source.due }}</dd></div>{% endif %}
-            {% if source.when %}<div><dt>{{ "Quand" if source.kind == "calendar" else "Reçu" if source.kind == "mail" else "Créé" }}</dt><dd>{{ source.when }}</dd></div>{% endif %}
-          </dl>
-          {% if source.snippet and source.kind != "calendar" %}<blockquote class="snippet">Extrait : « {{ source.snippet }} »</blockquote>{% endif %}
-          <a class="btn btn--ghost btn--sm" href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ icon("external", 16) }}Voir la source<span class="sr-only"> : {{ source.title or "(sans objet)" }}</span></a>
+          <a class="icon-btn" href="{{ source.url }}" target="_blank" rel="noopener noreferrer" title="{{ OPEN_IN.get(source.kind, 'Voir la source') }}">{{ icon("external", 16) }}<span class="sr-only">Voir la source : {{ source.title or "(sans objet)" }}</span></a>
         </li>
         {% endfor %}
       </ul>
     </section>
+    {% endif %}
 
     {% if brief_id %}
     <section class="drawer-block" aria-labelledby="d-{{ view.uid }}-fb">
@@ -111,8 +111,6 @@
       {% endif %}
     </section>
     {% endif %}
-
-    <p class="drawer-foot">{{ icon("shield", 14) }}Chaque information de ce brief est reliée à sa source d'origine.</p>
   </div>
 </dialog>
 {% endmacro %}

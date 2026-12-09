@@ -9,12 +9,9 @@
 {% block body %}
 <div class="app">
   {{ rail(user, [
-    ("#top", "Accueil", "home", true),
-    ("#c-essentiel", "L'essentiel du jour", "list", false),
-    ("#c-agenda", "Agenda du jour", "calendar", false),
-    ("#c-feeds", "Sources connectées", "plug", false),
+    ("/", "Brief d'aujourd'hui", "home", is_today),
     ("/historique?date=" ~ day.isoformat(), "Historique des 30 derniers jours", "history", false),
-  ]) }}
+  ], request.app.state.auth_mode == "demo") }}
 
   <main id="contenu" class="main">
     <header class="hero" id="top">
@@ -34,8 +31,25 @@
         <div class="toolbar">
           <form method="get" action="/" class="daynav" aria-label="Choisir le jour">
             <a class="icon-btn" href="/?date={{ prev_day.isoformat() }}" title="Jour précédent">{{ icon("chevron-left", 18) }}<span class="sr-only">Jour précédent</span></a>
-            <label for="date" class="sr-only">Jour</label>
-            <input type="date" id="date" name="date" value="{{ day.isoformat() }}" required data-autosubmit>
+            {# Sans JavaScript : le champ date natif. Avec : le calendrier ci-dessous (app.js). #}
+            <div class="datepick" data-datepick>
+              <label for="date" class="sr-only">Jour</label>
+              <input type="date" id="date" name="date" value="{{ day.isoformat() }}" required>
+              <button type="button" class="datepick-btn" aria-haspopup="dialog" aria-expanded="false">
+                <span class="sr-only">Choisir le jour, actuellement le </span>{{ day.strftime("%d/%m/%Y") }}{{ icon("calendar", 16) }}
+              </button>
+              <div class="datepick-pop" role="dialog" aria-label="Choisir un jour" hidden>
+                <div class="datepick-head">
+                  <button type="button" class="datepick-title" data-view aria-live="polite"></button>
+                  <button type="button" class="datepick-arrow" data-step="-1">{{ icon("chevron-left", 18, "is-up") }}<span class="sr-only">Précédent</span></button>
+                  <button type="button" class="datepick-arrow" data-step="1">{{ icon("chevron-right", 18, "is-down") }}<span class="sr-only">Suivant</span></button>
+                </div>
+                <div class="datepick-grid"></div>
+                <div class="datepick-foot">
+                  <button type="button" class="datepick-link" data-today>Aujourd'hui</button>
+                </div>
+              </div>
+            </div>
             <a class="icon-btn" href="/?date={{ next_day.isoformat() }}" title="Jour suivant">{{ icon("chevron-right", 18) }}<span class="sr-only">Jour suivant</span></a>
             <button type="submit" class="btn btn--ghost btn--sm nojs">Afficher</button>
           </form>

@@ -6,9 +6,9 @@
 {% block body %}
 <div class="app">
   {{ rail(user, [
-    ("/?date=" ~ end.isoformat(), "Brief du " ~ end.strftime("%d/%m/%Y"), "home", false),
+    ("/", "Brief d'aujourd'hui", "home", false),
     ("/historique?date=" ~ end.isoformat(), "Historique des 30 derniers jours", "history", true),
-  ]) }}
+  ], request.app.state.auth_mode == "demo") }}
 
   <main id="contenu" class="main">
     <header class="page-head">
@@ -30,11 +30,17 @@
         <h2 id="h-days">Jours collectés</h2>
         <span class="badge">{{ days | length }}</span>
       </header>
-      <ol class="days">
+      {% set todo = days | length - done %}
+      <div class="filters" role="group" aria-label="Filtrer par état du brief">
+        <button type="button" class="filter" data-filter="all" aria-pressed="true">Tous<span>{{ days | length }}</span></button>
+        <button type="button" class="filter" data-filter="done" aria-pressed="false"{% if not done %} disabled{% endif %}>Générés<span>{{ done }}</span></button>
+        <button type="button" class="filter" data-filter="not_generated" aria-pressed="false"{% if not todo %} disabled{% endif %}>Non générés<span>{{ todo }}</span></button>
+      </div>
+      <ol class="days" data-filtered>
         {% for d in days %}
         <li>
           <a class="day-link" href="/?date={{ d.date.isoformat() }}">
-            <span class="day-date">{{ d.date | long_date | capitalize }}</span>
+            <span class="day-date" data-section="{{ d.status }}">{{ d.date | long_date | capitalize }}</span>
             {% if d.status == "done" %}
             <span class="day-meta">{{ d.entries }} entrée{{ "s" if d.entries > 1 }}, généré le {{ d.generated_at | stamp }}</span>
             <span class="status status--on">Brief prêt</span>

@@ -5,9 +5,11 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
+import pytest
 from alliance_api.auth import DEMO_COOKIE
 from alliance_api.main import create_app
 from alliance_api.stores import DemoItemStore
+from alliance_api.ui import repeats_titles
 from fastapi.testclient import TestClient
 
 from apps.api.tests.factories import DAY, USER_A, USER_B, XSS, make_item, write_day
@@ -177,6 +179,112 @@ def test_menu_outils_mene_aux_autres_interfaces(client: TestClient) -> None:
         for path in ("/docs", "/redoc", "/openapi.json", "/me", "/health"):
             assert f'href="{path}"' in links
             assert client.get(path).status_code == 200
+
+
+TITLE = "URGENT – poids lourd immobilisé – Volvo FH – SD-837-MC"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"Mail : {TITLE}",
+        f"2 mails non lus : {TITLE}",
+        f"Mail non lu « {TITLE} », reçu le 30/10 à 11:10",
+        f"Réunion 09:00 : {TITLE}",
+        f"Tâche « {TITLE} », échéance dépassée le 14/10",
+        "Et 2 autres mails non lus",
+    ],
+)
+def test_texte_qui_repete_le_titre(text: str) -> None:
+    assert repeats_titles(text, [TITLE])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Le client demande un expert en urgence pour son tracteur.",
+        f"Mail « {TITLE} » : le client propose un rendez-vous jeudi",
+        f"Réunion « {TITLE} » le 15/10 à 09:00, annulée",
+    ],
+)
+def test_texte_qui_apporte_une_information(text: str) -> None:
+    assert not repeats_titles(text, [TITLE])
+
+
+def _drawers(page: str) -> list[str]:
+    return re.findall(r'<dialog class="drawer".*?</dialog>', page, flags=re.DOTALL)
+
+
+def test_detail_sans_resume_ni_points_qui_repetent_le_titre(client: TestClient) -> None:
+    drawer = _drawers(_brief_page(_logged_in(client)))[0]
+    assert "Ce qu'il faut retenir" not in drawer and "Points relevés" not in drawer
+    assert 'class="excerpt"' in drawer
+    assert "Ouvrir le mail" in drawer
+    assert "Élément lié (1)" in drawer  # les 2 mails de l'affaire : un sujet, un lié
+
+
+def test_detail_garde_un_resume_qui_apporte_une_information(data_root: Path) -> None:
+    def informative(items: Sequence[Item], user: str, day: date | str, **kw: object) -> Brief:
+        data = generate_brief(items, user, day).model_dump(mode="json")
+        data["sections"][0]["entries"][0]["text"] = "Le client attend la validation du devis."
+        return Brief.model_validate(data)
+
+    store = DemoItemStore(data_root)
+    client = TestClient(create_app(item_store=store, generator=informative, auth_mode="demo"))
+    drawer = _drawers(_brief_page(_logged_in(client)))[0]
+    assert "Ce qu'il faut retenir" in drawer
+    assert "Le client attend la validation du devis." in drawer
+
+
+def test_detail_ne_rappelle_pas_le_manager_parmi_les_destinataires(tmp_path: Path) -> None:
+    people = [
+        {"name": "Julie Marchand", "email": "julie@horizon-sud.test", "role": "from"},
+        {"name": "Camille Laurent", "email": "camille@expertis.test", "role": "to"},
+        {"name": "Paul Girard", "email": "paul@expertis.test", "role": "cc"},
+    ]
+    write_day(tmp_path, USER_A, DAY, [make_item(USER_A, 1, participants=people)])
+    client = TestClient(create_app(item_store=DemoItemStore(tmp_path), auth_mode="demo"))
+    drawer = _drawers(_brief_page(_logged_in(client)))[0]
+    assert "Mail de Julie Marchand" in drawer
+    assert '<p class="drawer-people">Aussi à : Paul Girard</p>' in drawer
+
+
+def _rail(page: str) -> str:
+    return re.findall(r'<nav class="rail".*?</nav>', page, flags=re.DOTALL)[0]
+
+
+def test_barre_laterale_mene_au_brief_du_jour_actif_seulement_aujourd_hui(
+    client: TestClient,
+) -> None:
+    client = _logged_in(client)
+    today, other = _rail(client.get("/").text), _rail(client.get("/?date=2026-01-01").text)
+    assert 'href="/"' in today and 'aria-current="page"' in today
+    assert 'href="/"' in other and 'aria-current="page"' not in other
+    assert 'href="#' not in today  # plus de raccourcis vers des cartes de la même page
+
+
+def test_historique_filtres_par_etat_du_brief(data_root: Path) -> None:
+    """Page Historique (test_ui_history.py) : filtres Tous / Générés / Non générés."""
+    for day in ("2026-08-31", "2026-09-01", "2026-09-15"):
+        write_day(data_root, USER_A, day, [make_item(USER_A, 1)])
+    client = _logged_in(
+        TestClient(create_app(item_store=DemoItemStore(data_root), auth_mode="demo"))
+    )
+    client.post("/generate", data={"date": DAY})
+    page = client.get(f"/historique?date={DAY}").text
+    assert re.findall(r'data-filter="(\w+)"[^>]*>[^<]*<span>(\d+)</span>', page) == [
+        ("all", "3"),
+        ("done", "1"),
+        ("not_generated", "2"),
+    ]
+    # Chaque ligne porte l'état que le script compare au filtre choisi.
+    assert re.findall(r'data-section="(\w+)"', page) == ["done", "not_generated", "not_generated"]
+    assert 'href="/"' in _rail(page)  # retour au brief du jour
+
+
+def test_outils_techniques_caches_hors_mode_demo(data_root: Path) -> None:
+    client = TestClient(create_app(item_store=DemoItemStore(data_root), auth_mode=""))
+    assert 'class="tools"' not in client.get("/login").text
 
 
 def test_deconnexion_efface_le_cookie(client: TestClient) -> None:
