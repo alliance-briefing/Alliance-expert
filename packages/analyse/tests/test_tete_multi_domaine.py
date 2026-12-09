@@ -161,6 +161,42 @@ def test_tirage_a_annoter_hors_du_tenu_a_part() -> None:
     assert np.array_equal(idx, T.annotation_sample(y, n=20))
 
 
+def test_annotations_lues_et_accord(tmp_path: Path) -> None:
+    (tmp_path / "a_annoter.tsv").write_text("pk-00000\tA\npk-00002\tB\npk-00003\tC\n", "utf-8")
+    (tmp_path / "lot_01.txt").write_text("pk-00000 f u 0\npk-00002 x n 1\n", "utf-8")
+    with pytest.raises(ValueError):  # pk-00003 manque
+        T.load_annotations(tmp_path)
+    (tmp_path / "lot_02.txt").write_text("pk-00003 i s 0\n", "utf-8")
+    labels = T.load_annotations(tmp_path)
+    assert labels[0] == {"action": "faire", "urgence": "urgent", "alerte": "non"}
+    assert labels[2]["alerte"] == "oui"
+    result = T.agreement(labels, np.array([1, 0, 0, 0]))
+    assert result["exactitude"] == 1.0 and result["kappa"] == 1.0
+    assert result["matrice"]["demande_claude_oui_parakweet"] == 1
+    (tmp_path / "lot_03.txt").write_text("pk-00003 i s 0\n", "utf-8")
+    with pytest.raises(ValueError):  # doublon
+        T.load_annotations(tmp_path)
+
+
+def test_serie_de_theo_a_l_aveugle(tmp_path: Path) -> None:
+    from packages.analyse.scoring.ml import annoter as A
+
+    (tmp_path / T.PARAKWEET_FILES[0]).write_text(
+        "\n".join(f"{'Yes' if n % 2 else 'No'}\tPhrase {n}." for n in range(20)), "utf-8"
+    )
+    (tmp_path / T.PARAKWEET_FILES[1]).write_text("No\tFin.", "utf-8")
+    out = tmp_path / "annotation"
+    out.mkdir()
+    (out / "a_annoter.tsv").write_text(
+        "".join(f"pk-{i:05d}\tPhrase {i}.\n" for i in range(10)), "utf-8"
+    )
+    path = T.export_theo_sample(tmp_path, out, n=5)
+    tasks = A.load_series(path)
+    assert len(tasks) == 5 and all(t["pour"] == ["theo"] for t in tasks)
+    session, _ = A.open_session(path.stem, "theo", folder=out)
+    assert {t["task_id"] for t in tasks} <= {task_id for task_id, _ in session.plan}
+
+
 def test_tete_binaire_et_validation_croisee() -> None:
     rng = np.random.default_rng(0)
     y = np.array([0, 1] * 20)

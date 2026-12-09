@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections import Counter
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -168,6 +169,107 @@ def annotation_sample(y: np.ndarray, n: int = ANNOTATION_SIZE, seed: int = SEED)
     train = ~holdout(y)
     chosen = [rng.choice(np.flatnonzero(train & (y == c)), n // 2, replace=False) for c in (0, 1)]
     return rng.permutation(np.concatenate(chosen))
+
+
+SHORT_ACTIONS = {
+    "r": "repondre",
+    "f": "faire",
+    "d": "decider",
+    "p": "preparer",
+    "l": "relire",
+    "i": "informer",
+    "x": "rien",
+}
+SHORT_URGENCIES = {"u": "urgent", "n": "normal", "s": "sans_urgence"}
+
+
+def load_annotations(out: Path = ANNOTATION_DIR) -> dict[int, dict[str, str]]:
+    """Les étiquettes de Claude, lots `lot_*.txt` : `pk-<indice> <action> <urgence> <alerte>`
+    en codes courts (SHORT_ACTIONS, SHORT_URGENCIES, 0 ou 1). Refuse un doublon ou un code
+    inconnu, et un lot qui ne couvre pas exactement le tirage."""
+    labels: dict[int, dict[str, str]] = {}
+    for path in sorted(out.glob("lot_*.txt")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            key, action, urgency, alert = line.split()
+            index = int(key.removeprefix("pk-"))
+            if index in labels or alert not in ("0", "1"):
+                raise ValueError(f"{path.name} : ligne invalide {line!r}")
+            labels[index] = {
+                "action": SHORT_ACTIONS[action],
+                "urgence": SHORT_URGENCIES[urgency],
+                "alerte": "oui" if alert == "1" else "non",
+            }
+    drawn = (out / "a_annoter.tsv").read_text(encoding="utf-8").splitlines()
+    expected = {int(line.split("\t", 1)[0].removeprefix("pk-")) for line in drawn if line}
+    if set(labels) != expected:
+        raise ValueError(f"{len(expected ^ set(labels))} phrases manquantes ou en trop")
+    return labels
+
+
+def agreement(labels: dict[int, dict[str, str]], y: np.ndarray) -> dict:
+    """Accord entre la « demande » de Claude (action hors de informer et rien) et l'étiquette
+    humaine de Parakweet, découverte après l'annotation : exactitude, kappa de Cohen, matrice."""
+    idx = sorted(labels)
+    ours = np.array([labels[i]["action"] not in NOT_DEMAND for i in idx], dtype=int)
+    theirs = y[idx]
+    observed = float((ours == theirs).mean())
+    expected = float(ours.mean() * theirs.mean() + (1 - ours.mean()) * (1 - theirs.mean()))
+    by_action: dict[str, list[int]] = {}
+    for i in idx:
+        by_action.setdefault(labels[i]["action"], []).append(int(y[i]))
+    return {
+        "phrases": len(idx),
+        "exactitude": _r(observed),
+        "kappa": _r((observed - expected) / (1 - expected)),
+        "matrice": {
+            "demande_claude_oui_parakweet": int(((ours == 1) & (theirs == 1)).sum()),
+            "demande_claude_non_parakweet": int(((ours == 1) & (theirs == 0)).sum()),
+            "pas_demande_claude_oui_parakweet": int(((ours == 0) & (theirs == 1)).sum()),
+            "pas_demande_claude_non_parakweet": int(((ours == 0) & (theirs == 0)).sum()),
+        },
+        "par_action": {
+            a: {"n": len(v), "part_oui_parakweet": _r(np.mean(v))}
+            for a, v in sorted(by_action.items(), key=lambda kv: -len(kv[1]))
+        },
+        "urgence": dict(Counter(labels[i]["urgence"] for i in idx)),
+        "alertes": sum(labels[i]["alerte"] == "oui" for i in idx),
+    }
+
+
+THEO_SERIES = "parakweet-theo"
+THEO_SAMPLE = 100
+THEO_CONTEXT = (
+    "Vous êtes un manager, le matin du brief. Une seule phrase d'un mail reçu d'un collègue "
+    "(corpus public Enron, en anglais), sans le reste du mail : jugez ce que montre la phrase."
+)
+
+
+def export_theo_sample(
+    directory: Path = PARAKWEET_DIR, out: Path = ANNOTATION_DIR, n: int = THEO_SAMPLE
+) -> Path:
+    """La série que Théo rejuge à l'aveugle dans `annoter` (ni l'étiquette de Claude, ni celle
+    de Parakweet) : `n` phrases tirées au hasard parmi les annotées, hors du dépôt."""
+    from packages.analyse.scoring.ml.annoter import write_series
+
+    sentences, _ = load_parakweet(directory)
+    drawn = (out / "a_annoter.tsv").read_text(encoding="utf-8").splitlines()
+    indices = sorted(int(line.split("\t", 1)[0].removeprefix("pk-")) for line in drawn if line)
+    chosen = sorted(np.random.default_rng(SEED + 2).choice(indices, n, replace=False).tolist())
+    tasks = [
+        {
+            "task_id": f"pk-{i:05d}",
+            "kind": "element",
+            "context": THEO_CONTEXT,
+            "card": parakweet_card(" ".join(sentences[i].split()), i),
+            "pour": ["theo"],
+        }
+        for i in chosen
+    ]
+    path = out / f"{THEO_SERIES}.jsonl"
+    write_series(tasks, path)
+    return path
 
 
 def export_annotation(directory: Path = PARAKWEET_DIR, out: Path = ANNOTATION_DIR) -> int:
@@ -605,6 +707,15 @@ def main(argv: list[str]) -> int:
         return 0
     if argv == ["--tirer-annotation"]:
         print(f"{export_annotation()} phrases → {ANNOTATION_DIR / 'a_annoter.tsv'}")
+        return 0
+    if argv == ["--serie-theo"]:
+        print(f"→ {export_theo_sample()}")
+        return 0
+    if argv == ["--accord-annotation"]:
+        _, y = load_parakweet()
+        result = agreement(load_annotations(), y)
+        _save("annotation_accord_parakweet", result)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
         return 0
     if argv == ["--exporter-textes"]:
         print(f"{export_texts()} textes → {GPU_DIR / 'textes.jsonl'}")

@@ -492,5 +492,52 @@
    "cos_moyen": 1.0,
    "cos_min": 0.9996
   }
+ },
+ "annotation_accord_parakweet": {
+  "phrases": 1000,
+  "exactitude": 0.757,
+  "kappa": 0.514,
+  "matrice": {
+   "demande_claude_oui_parakweet": 308,
+   "demande_claude_non_parakweet": 51,
+   "pas_demande_claude_oui_parakweet": 192,
+   "pas_demande_claude_non_parakweet": 449
+  },
+  "par_action": {
+   "informer": {
+    "n": 395,
+    "part_oui_parakweet": 0.2025
+   },
+   "rien": {
+    "n": 246,
+    "part_oui_parakweet": 0.4553
+   },
+   "repondre": {
+    "n": 182,
+    "part_oui_parakweet": 0.8626
+   },
+   "faire": {
+    "n": 139,
+    "part_oui_parakweet": 0.8849
+   },
+   "relire": {
+    "n": 17,
+    "part_oui_parakweet": 0.7647
+   },
+   "decider": {
+    "n": 15,
+    "part_oui_parakweet": 0.7333
+   },
+   "preparer": {
+    "n": 6,
+    "part_oui_parakweet": 0.6667
+   }
+  },
+  "urgence": {
+   "normal": 982,
+   "sans_urgence": 10,
+   "urgent": 8
+  },
+  "alertes": 3
  }
 }
