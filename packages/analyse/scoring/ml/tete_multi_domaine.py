@@ -8,8 +8,9 @@ distribution. Question : une tête apprise sur l'union des deux garde-t-elle le 
 Parakweet ?
 
 Cible binaire « demande » : action hors de {informer, rien}. Entrée des têtes binaires : les 384
-colonnes du vecteur MiniLM du texte normalisé, sans la fiche (constante sur Parakweet : une tête
-qui l'apprend sur un domaine où elle ne varie pas la lit mal ailleurs). Réglage fixe
+colonnes du vecteur MiniLM du texte normalisé, sans la fiche (constante sur Parakweet, sauf 24
+phrases à « unsubscribe » : une tête qui l'apprend sur un domaine où elle ne varie presque pas la
+lit mal ailleurs). Réglage fixe
 `Config(1e-3, True)` pour toutes les têtes : rien ne se règle sur le dev, il ne sert qu'à mesurer.
 
 Parakweet (Apache 2.0, github.com/ParakweetLabs/EmailIntentDataSet, `src/resources/`) reste hors
@@ -178,13 +179,19 @@ def croisement(
         raise ValueError(f"N attendu hybride/normalisé : {reference.fiche}/{reference.texte}")
     sentences, y_pk = load_parakweet(directory)
     X_pk = _design([parakweet_card(s, n) for n, s in enumerate(sentences)], embedder, cache)
-    if np.ptp(X_pk[:, DIMENSION:], axis=0).any():
-        raise ValueError("la fiche varie sur Parakweet : 384 colonnes ne suffisent plus")
+    fiche = X_pk[:, DIMENSION:]
+    varying = {  # quasi constante : « unsubscribe » allume la case désabonnement
+        C.FEATURE_NAMES[j]: int(fiche[:, j].sum()) for j in np.flatnonzero(np.ptp(fiche, axis=0))
+    }
     cards, _, truth = C._dev_set(series)
     X_dev, y_dev = _design(cards, embedder, cache), demand_of_codes(truth["action"])
     head = fit_head(X_pk[:, :DIMENSION], y_pk)
     return {
-        "parakweet": {"phrases": len(y_pk), "demandes": int(y_pk.sum())},
+        "parakweet": {
+            "phrases": len(y_pk),
+            "demandes": int(y_pk.sum()),
+            "fiche_variable": varying,
+        },
         "dev": {"cartes": len(y_dev), "demandes": int(y_dev.sum())},
         "N": {
             "parakweet": round(auc(n_demand_score(reference, X_pk), y_pk), 4),

@@ -1,0 +1,35 @@
+{
+ "regle": {
+  "base": "tête simulateur binaire, mêmes 384 colonnes, même réglage (N affichée pour référence)",
+  "perte_dev_max": 0.03,
+  "gain_parakweet_min": 0.15,
+  "parakweet_tenu": "20 % stratifié, graine 0 ; les têtes n'apprennent que sur les 80 %",
+  "ordre": "union simple d'abord ; union pondérée seulement si l'union simple est rejetée",
+  "bruit": "valeurs ponctuelles pour le verdict ; « dev non concluant » si la borne basse de l'intervalle apparié de l'écart sur le dev est sous −0,03"
+ },
+ "croisement": {
+  "parakweet": {
+   "phrases": 4649,
+   "demandes": 2028,
+   "fiche_variable": {
+    "mail:desabonnement": 24
+   }
+  },
+  "dev": {
+   "cartes": 104,
+   "demandes": 42
+  },
+  "N": {
+   "parakweet": 0.5804,
+   "dev": 0.8698
+  },
+  "tete_parakweet": {
+   "parakweet_cv5": 0.8703,
+   "dev": 0.6659
+  },
+  "reglage": {
+   "l2": 0.001,
+   "classes_pondérées": true
+  }
+ }
+}
