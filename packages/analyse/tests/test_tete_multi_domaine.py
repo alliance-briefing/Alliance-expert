@@ -153,6 +153,14 @@ def test_script_du_serveur_lit_les_textes(tmp_path: Path) -> None:
     assert set(encoder_gpu.MODELS) == set(T.GPU_MODELS)
 
 
+def test_tirage_a_annoter_hors_du_tenu_a_part() -> None:
+    y = np.array([0, 1] * 50)
+    idx = T.annotation_sample(y, n=20)
+    assert len(set(idx.tolist())) == 20 and y[idx].sum() == 10
+    assert not T.holdout(y)[idx].any()
+    assert np.array_equal(idx, T.annotation_sample(y, n=20))
+
+
 def test_tete_binaire_et_validation_croisee() -> None:
     rng = np.random.default_rng(0)
     y = np.array([0, 1] * 20)

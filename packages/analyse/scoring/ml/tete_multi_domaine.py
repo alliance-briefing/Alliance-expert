@@ -155,6 +155,31 @@ def parakweet_card(sentence: str, n: int) -> dict:
     }
 
 
+# --- annotation des sept actions sur Parakweet (décision du 09/12) ------------------------------
+
+ANNOTATION_DIR = PARAKWEET_DIR / "annotation"  # hors du dépôt : phrases et étiquettes
+ANNOTATION_SIZE = 1000
+
+
+def annotation_sample(y: np.ndarray, n: int = ANNOTATION_SIZE, seed: int = SEED) -> np.ndarray:
+    """Indices des phrases à annoter : parmi les 80 % d'apprentissage seulement (le tenu à part
+    reste intact pour la mesure), moitié de chaque étiquette Parakweet, ordre mélangé."""
+    rng = np.random.default_rng(seed + 1)
+    train = ~holdout(y)
+    chosen = [rng.choice(np.flatnonzero(train & (y == c)), n // 2, replace=False) for c in (0, 1)]
+    return rng.permutation(np.concatenate(chosen))
+
+
+def export_annotation(directory: Path = PARAKWEET_DIR, out: Path = ANNOTATION_DIR) -> int:
+    """Les phrases à annoter, SANS leur étiquette Parakweet (annotation à l'aveugle) :
+    `pk-<indice>` puis la phrase, une par ligne."""
+    sentences, y = load_parakweet(directory)
+    out.mkdir(parents=True, exist_ok=True)
+    lines = [f"pk-{i:05d}\t{' '.join(sentences[i].split())}" for i in annotation_sample(y).tolist()]
+    (out / "a_annoter.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return len(lines)
+
+
 # --- mesures -----------------------------------------------------------------------------------
 
 
@@ -577,6 +602,9 @@ def main(argv: list[str]) -> int:
         _save("union", result)
         print(union_summary(result))
         print(f"→ {REPORT_PATH.name}")
+        return 0
+    if argv == ["--tirer-annotation"]:
+        print(f"{export_annotation()} phrases → {ANNOTATION_DIR / 'a_annoter.tsv'}")
         return 0
     if argv == ["--exporter-textes"]:
         print(f"{export_texts()} textes → {GPU_DIR / 'textes.jsonl'}")
