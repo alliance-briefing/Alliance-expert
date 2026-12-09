@@ -31,5 +31,149 @@
    "l2": 0.001,
    "classes_pondérées": true
   }
+ },
+ "union": {
+  "exemples": {
+   "simulateur": 23390,
+   "simulateur_demandes": 9190,
+   "parakweet_appris": 3719,
+   "parakweet_tenu": 930,
+   "parakweet_tenu_demandes": 406,
+   "dev": 104,
+   "dev_demandes": 42
+  },
+  "parakweet_tenu": {
+   "simulateur": {
+    "auc": 0.5475,
+    "ic95": [
+     0.5126,
+     0.5838
+    ]
+   },
+   "parakweet": {
+    "auc": 0.8775,
+    "ic95": [
+     0.8539,
+     0.8993
+    ],
+    "ecart_base": {
+     "ecart": 0.33,
+     "ic95": [
+      0.283,
+      0.372
+     ]
+    }
+   },
+   "union": {
+    "auc": 0.7936,
+    "ic95": [
+     0.7647,
+     0.8205
+    ],
+    "ecart_base": {
+     "ecart": 0.2462,
+     "ic95": [
+      0.2128,
+      0.2758
+     ]
+    }
+   },
+   "union_ponderee": {
+    "auc": 0.8549,
+    "ic95": [
+     0.8292,
+     0.8788
+    ],
+    "ecart_base": {
+     "ecart": 0.3075,
+     "ic95": [
+      0.2679,
+      0.3436
+     ]
+    }
+   }
+  },
+  "dev": {
+   "simulateur": {
+    "auc": 0.5975,
+    "ic95": [
+     0.4873,
+     0.705
+    ]
+   },
+   "parakweet": {
+    "auc": 0.6843,
+    "ic95": [
+     0.5635,
+     0.7941
+    ],
+    "ecart_base": {
+     "ecart": 0.0868,
+     "ic95": [
+      -0.0458,
+      0.2166
+     ]
+    }
+   },
+   "union": {
+    "auc": 0.6164,
+    "ic95": [
+     0.4966,
+     0.7252
+    ],
+    "ecart_base": {
+     "ecart": 0.0188,
+     "ic95": [
+      -0.0405,
+      0.0805
+     ]
+    }
+   },
+   "union_ponderee": {
+    "auc": 0.6394,
+    "ic95": [
+     0.5242,
+     0.7512
+    ],
+    "ecart_base": {
+     "ecart": 0.0419,
+     "ic95": [
+      -0.0427,
+      0.1281
+     ]
+    }
+   }
+  },
+  "dev_par_origine": {
+   "claire": {
+    "cartes": 34,
+    "demandes": 18,
+    "simulateur": 0.5451,
+    "parakweet": 0.8924,
+    "union": 0.684,
+    "union_ponderee": 0.7778
+   },
+   "david": {
+    "cartes": 70,
+    "demandes": 24,
+    "simulateur": 0.5996,
+    "parakweet": 0.5489,
+    "union": 0.5725,
+    "union_ponderee": 0.5707
+   }
+  },
+  "N_reference": {
+   "parakweet_tenu": 0.6172,
+   "dev": 0.8698
+  },
+  "verdicts": {
+   "union": "retenue, dev non concluant",
+   "union_ponderee": "retenue, dev non concluant"
+  },
+  "retenue": "union",
+  "reglage": {
+   "l2": 0.001,
+   "classes_pondérées": true
+  }
  }
 }
