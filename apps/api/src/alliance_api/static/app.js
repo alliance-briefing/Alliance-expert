@@ -168,6 +168,101 @@
     setTimeout(() => { el.textContent = to.toLocaleString("fr-FR"); }, duration + 600);
   }
 
+  /* ---------- Sélecteur de date ----------
+   * Même fenêtre que celle du navigateur (mois, flèches, grille, « Aujourd'hui »), aux
+   * couleurs de l'application : la fenêtre native ne se stylise pas en CSS. L'input reste
+   * dans le formulaire ; sans JavaScript, c'est lui qui sert. */
+  const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+    "septembre", "octobre", "novembre", "décembre"];
+  const MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août",
+    "sept.", "oct.", "nov.", "déc."];
+  const WEEKDAYS = ["lu", "ma", "me", "je", "ve", "sa", "di"];
+  const pad = (n) => String(n).padStart(2, "0");
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseIso = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const shift = (d, days, months = 0) => {
+    const last = new Date(d.getFullYear(), d.getMonth() + months + 1, 0).getDate(); // 31 janv. + 1 mois → fin févr.
+    return new Date(d.getFullYear(), d.getMonth() + months, Math.min(d.getDate(), last) + days);
+  };
+  const KEYS = { ArrowLeft: [-1], ArrowRight: [1], ArrowUp: [-7], ArrowDown: [7], PageUp: [0, -1], PageDown: [0, 1] };
+
+  function mountDatepick(root) {
+    const input = root.querySelector("input[type=date]");
+    const button = root.querySelector(".datepick-btn");
+    const pop = root.querySelector(".datepick-pop");
+    const title = pop.querySelector("[data-view]");
+    const grid = pop.querySelector(".datepick-grid");
+    let cursor = parseIso(input.value); // jour qui a le focus
+    let months = false; // vue « choix du mois », ouverte par le titre
+
+    function render() {
+      const y = cursor.getFullYear(), m = cursor.getMonth();
+      title.textContent = months ? `${y}` : `${MONTHS[m][0].toUpperCase()}${MONTHS[m].slice(1)} ${y}`;
+      title.setAttribute("aria-expanded", String(months));
+      grid.classList.toggle("is-months", months);
+      if (months) {
+        grid.innerHTML = MONTHS_SHORT.map((name, i) => `<button type="button" class="datepick-cell" data-month="${i}"`
+          + ` tabindex="${i === m ? 0 : -1}"${i === m ? ' aria-current="true"' : ""}>${name}</button>`).join("");
+        return;
+      }
+      const first = new Date(y, m, 1);
+      const start = shift(first, -((first.getDay() + 6) % 7)); // semaines du lundi au dimanche
+      let html = WEEKDAYS.map((w) => `<span class="datepick-wd" aria-hidden="true">${w}</span>`).join("");
+      for (let i = 0; i < 42; i++) {
+        const d = shift(start, i), key = iso(d);
+        html += `<button type="button" class="datepick-cell${d.getMonth() !== m ? " is-outside" : ""}" data-day="${key}"`
+          + ` tabindex="${key === iso(cursor) ? 0 : -1}"${key === input.value ? ' aria-current="true"' : ""}`
+          + ` aria-label="${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}">${d.getDate()}</button>`;
+      }
+      grid.innerHTML = html;
+    }
+    function moveTo(day) {
+      cursor = day;
+      render();
+      grid.querySelector("[tabindex='0']").focus();
+    }
+
+    function open() {
+      months = false;
+      pop.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      moveTo(parseIso(input.value));
+    }
+    function close(refocus) {
+      if (pop.hidden) return;
+      pop.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      if (refocus) button.focus();
+    }
+    function choose(key) {
+      close(true);
+      if (key === input.value) return;
+      input.value = key;
+      button.setAttribute("aria-busy", "true");
+      input.form.requestSubmit(); // GET /?date=AAAA-MM-JJ
+    }
+
+    button.addEventListener("click", () => (pop.hidden ? open() : close(true)));
+    pop.addEventListener("click", (ev) => {
+      const t = ev.target.closest("button");
+      if (!t) return;
+      const { day, month, step } = t.dataset;
+      if (day) return choose(day);
+      if (month) { months = false; return moveTo(new Date(cursor.getFullYear(), Number(month), 1)); }
+      if (step) return moveTo(shift(cursor, 0, Number(step) * (months ? 12 : 1)));
+      if ("view" in t.dataset) { months = !months; return render(); }
+      if ("today" in t.dataset) choose(iso(new Date()));
+    });
+    pop.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") { ev.preventDefault(); return close(true); }
+      const move = ev.target.dataset.day && KEYS[ev.key];
+      if (move) { ev.preventDefault(); moveTo(shift(cursor, ...move)); }
+    });
+    // Clic ailleurs ou focus sorti de la fenêtre : on referme.
+    document.addEventListener("pointerdown", (ev) => { if (!root.contains(ev.target)) close(false); });
+    root.addEventListener("focusout", (ev) => { if (ev.relatedTarget && !root.contains(ev.relatedTarget)) close(false); });
+  }
+
   /* ---------- Panneaux de détail ---------- */
   // À la fermeture, le focus revient sur ce qui a ouvert le panneau (ou, s'il a été rouvert
   // après un retour, sur le bouton « Détails » de l'entrée) : on ne perd pas sa place au clavier.
@@ -212,33 +307,23 @@
       });
     });
 
-    // Filtres de « L'essentiel du jour » : n'affiche que la rubrique choisie, sans changer l'ordre.
+    // Filtres (« L'essentiel du jour », Historique) : chaque ligne de la liste [data-filtered]
+    // porte sa catégorie dans [data-section] ; seules celles de la catégorie choisie restent.
     document.querySelectorAll(".filters").forEach((group) => {
       const card = group.closest(".card");
       group.addEventListener("click", (ev) => {
         const btn = ev.target.closest("[data-filter]");
         if (!btn || btn.disabled) return;
         group.querySelectorAll("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-        card.querySelectorAll("[data-filtered] > .entry").forEach((li) => {
+        card.querySelectorAll("[data-filtered] > li").forEach((li) => {
           const section = li.querySelector("[data-section]").dataset.section;
           li.hidden = btn.dataset.filter !== "all" && section !== btn.dataset.filter;
         });
       });
     });
 
-    // Changer de jour dès qu'une date est choisie.
-    // Au calendrier, le jour change aussitôt ; au clavier, on attend Entrée ou la sortie du
-    // champ, sinon chaque chiffre tapé changerait de jour en pleine saisie (#75).
-    document.querySelectorAll("[data-autosubmit]").forEach((input) => {
-      const initial = input.value;
-      let typed = false;
-      const go = () => { if (input.value && input.value !== initial) input.form.requestSubmit(); };
-      input.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter") { ev.preventDefault(); go(); } else if (ev.key !== "Tab") typed = true;
-      });
-      input.addEventListener("change", () => { if (!typed) go(); });
-      input.addEventListener("blur", () => { if (typed) go(); });
-    });
+    // Sélecteur de date de la page du brief (remplace la fenêtre native, voir mountDatepick).
+    document.querySelectorAll("[data-datepick]").forEach(mountDatepick);
 
     // Génération : bouton occupé, sphère qui s'accélère.
     document.querySelectorAll("form[data-generate]").forEach((form) => {

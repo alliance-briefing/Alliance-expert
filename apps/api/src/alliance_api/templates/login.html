@@ -3,7 +3,8 @@
 {% block title %}Connexion — Alliance Briefing{% endblock %}
 {% block body_class %}page-login{% endblock %}
 {% block body %}
-<div class="login-tools">{{ tools("down") }}</div>
+{# Outils techniques (Swagger, santé…) : pour l'équipe, en mode démo seulement. #}
+{% if request.app.state.auth_mode == "demo" %}<div class="login-tools">{{ tools("down") }}</div>{% endif %}
 <main id="contenu" class="login">
   <section class="login-hero" aria-hidden="true">
     <div class="orb orb--login" data-orb><canvas></canvas></div>

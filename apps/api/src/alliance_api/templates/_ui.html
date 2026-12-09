@@ -48,17 +48,18 @@
 </div>
 {% endmacro %}
 
-{# Barre de navigation : `links` = liste de (adresse, nom, icône, page courante ?). #}
-{% macro rail(user, links) %}
+{# Barre de navigation : une entrée par vraie page. `links` = liste de (adresse, nom, icône,
+   page courante ?) ; « Outils » (Swagger, /me…) n'est montré qu'en mode démo (`demo`). #}
+{% macro rail(user, links, demo=false) %}
 <nav class="rail" aria-label="Navigation principale">
-  <a class="rail-logo" href="/" aria-label="Alliance Briefing, accueil">{{ icon("sparkle", 20) }}</a>
+  <span class="rail-logo" role="img" aria-label="Alliance Briefing">{{ icon("sparkle", 20) }}</span>
   <ul class="rail-links">
     {% for href, name, glyph, current in links %}
-    <li><a href="{{ href }}"{% if current %} class="is-active" aria-current="page"{% endif %} title="{{ name }}">{{ icon(glyph, 21) }}<span class="sr-only">{{ name }}</span></a></li>
+    <li><a href="{{ href }}"{% if current %} aria-current="page"{% endif %} title="{{ name }}">{{ icon(glyph, 21) }}<span class="sr-only">{{ name }}</span></a></li>
     {% endfor %}
   </ul>
   <div class="rail-foot">
-    {{ tools("up") }}
+    {% if demo %}{{ tools("up") }}{% endif %}
     <form method="post" action="/logout">
       <button type="submit" class="rail-btn" title="Se déconnecter ({{ user }})">{{ icon("logout", 20) }}<span class="sr-only">Se déconnecter</span></button>
     </form>

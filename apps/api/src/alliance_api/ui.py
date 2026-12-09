@@ -16,7 +16,9 @@ Organisation, pour modifier l'interface sans toucher au reste :
 from __future__ import annotations
 
 import hashlib
+import re
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date as Date
 from datetime import datetime, timedelta
@@ -91,6 +93,18 @@ SOURCES = {
 }
 LABELS = {kind: style.label for kind, style in SECTIONS.items()}
 
+# Panneau de détail : qui figure à côté du manager, selon la nature de l'élément.
+PEOPLE = {"calendar": "Avec", "task": "Assigné à"}
+# Mots qui, à côté du titre et d'une date, n'apportent rien (« Mail : <titre> »,
+# « Mail non lu « <titre> », reçu le 30/10 à 11:10 », « Et 2 autres mails non lus »).
+FILLER = frozenset({
+    "mail", "mails", "réunion", "réunions", "tâche", "tâches", "fichier", "fichiers",
+    "événement", "événements", "non", "lu", "lus", "reçu", "reçue", "reçus", "le", "la", "les",
+    "l", "à", "au", "de", "du", "des", "et", "autre", "autres", "en", "retard", "échéance",
+    "dépassée", "depuis", "sans", "modifié", "créé", "journée", "entière", "aujourd'hui",
+    "plus", "récent",
+})  # fmt: skip
+
 DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
           "septembre", "octobre", "novembre", "décembre")  # fmt: skip
@@ -118,6 +132,7 @@ class EntryView:
     sources: list[Source]
     kind: str = "actions"
     day: Date | None = None  # jour du brief, pour situer une réunion d'un autre jour
+    me: str | None = None  # nom complet du manager, retiré des listes de personnes
 
     @property
     def uid(self) -> str:
@@ -154,6 +169,52 @@ class EntryView:
     def level(self) -> str:
         score = self.entry.priority_score
         return "haute" if score >= 70 else "moyenne" if score >= 50 else "basse"
+
+    # --- Panneau de détail : chaque information n'y figure qu'une fois ---
+
+    @property
+    def facts(self) -> list[str]:
+        """Ligne sous le titre : nature, expéditeur, moment (et lieu d'une réunion)."""
+        s = self.main
+        when = s.when[0].lower() + s.when[1:] if s.when else None
+        if s.kind == "mail":
+            parts = [f"Mail de {s.sender}" if s.sender else "Mail", when]
+        elif s.kind == "calendar":
+            by = f"organisée par {s.sender}" if s.sender and s.sender != self.me else None
+            parts = ["Réunion", when, s.snippet or None, by]
+        elif s.kind == "task":
+            parts = ["Tâche", f"échéance {s.due}" if s.due else None]
+        else:
+            parts = ["Fichier", when]
+        return [part for part in parts if part]
+
+    @property
+    def people(self) -> tuple[str, str] | None:
+        """Les autres personnes concernées (le manager lui-même n'est pas rappelé)."""
+        s = self.main
+        others = [name for name in s.recipients if name != self.me]
+        if not others:
+            return None
+        if s.kind == "mail":
+            return ("Aussi à" if self.me in s.recipients else "À"), ", ".join(others)
+        return PEOPLE.get(s.kind, "Personnes"), ", ".join(others)
+
+    @property
+    def excerpt(self) -> str | None:
+        """Extrait du contenu ; pour une réunion, le lieu est déjà dans `facts`."""
+        return None if self.main.kind == "calendar" else (self.main.snippet or None)
+
+    @property
+    def takeaways(self) -> list[str]:
+        """Résumé et points relevés, sauf ceux qui ne font que répéter un titre et une date."""
+        titles = [source.title for source in self.sources] + [self.headline]
+        texts = [self.entry.text, *(claim.text for claim in self.entry.claims)]
+        return [text for text in dict.fromkeys(texts) if not repeats_titles(text, titles)]
+
+    @property
+    def linked(self) -> list[Source]:
+        """Les autres éléments de l'affaire (l'élément principal est le sujet du panneau)."""
+        return self.sources[1:]
 
 
 @dataclass(frozen=True)
@@ -194,6 +255,21 @@ def _today() -> Date:
 
 def long_date(day: Date) -> str:
     return f"{DAYS[day.weekday()]} {day.day} {MONTHS[day.month - 1]}"
+
+
+def _words(text: str) -> str:
+    """Texte réduit à ses mots, en minuscules, sans ponctuation ni nombres (dates, heures)."""
+    return " ".join(re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)?", text.lower()))
+
+
+def repeats_titles(text: str, titles: Sequence[str]) -> bool:
+    """Vrai si `text` ne dit rien de plus que les titres : une fois les titres retirés, il ne
+    reste que la nature de l'élément, une date ou un état (voir FILLER)."""
+    rest = f" {_words(text)} "
+    for title in titles:
+        if words := _words(title):
+            rest = rest.replace(f" {words} ", " ")
+    return all(word in FILLER for word in rest.split())
 
 
 def _hour(moment: datetime) -> str:
@@ -242,7 +318,9 @@ def _source(item: Item) -> Source:
     )
 
 
-def _sections(state: State, user: str, brief: Brief) -> tuple[list[SectionView], int]:
+def _sections(
+    state: State, user: str, brief: Brief, me: str | None = None
+) -> tuple[list[SectionView], int]:
     """Sections prêtes à afficher, et le nombre d'entrées masquées faute de source."""
     hidden, sections = 0, []
     for section in brief.sections:
@@ -253,7 +331,7 @@ def _sections(state: State, user: str, brief: Brief) -> tuple[list[SectionView],
                 hidden += 1
                 continue
             sources = [_source(i) for i in items if i is not None]
-            entries.append(EntryView(entry, sources, section.kind, brief.date))
+            entries.append(EntryView(entry, sources, section.kind, brief.date, me))
         sections.append(SectionView(LABELS.get(section.kind, section.kind), entries, section.kind))
     return sections, hidden
 
@@ -297,12 +375,15 @@ def _feeds(items: list[Item]) -> list[Feed]:
     return [Feed(label, icon, unit, counts[kind]) for kind, (label, icon, unit) in SOURCES.items()]
 
 
-def _display_name(items: list[Item], user: str) -> str:
-    """Prénom du manager, déduit de ses items (destinataire le plus fréquent)."""
+def _manager(items: list[Item]) -> str | None:
+    """Nom complet du manager, déduit de ses items (destinataire le plus fréquent)."""
     names = Counter(
-        p.name for i in items for p in i.participants if p.role in ("to", "attendee", "assignee")
+        p.name or p.email
+        for i in items
+        for p in i.participants
+        if p.role in ("to", "attendee", "assignee")
     )
-    return names.most_common(1)[0][0].split()[0] if names else user
+    return names.most_common(1)[0][0] if names else None
 
 
 def _verdicts(request: Request, user: str, brief: Brief | None) -> dict[str, str] | None:
@@ -322,20 +403,21 @@ def _page(
     sent: str | None = None,
 ) -> Response:
     state = request.app.state
+    collected_items = state.items.items_for_day(user, day)
+    items = collected_items or []
+    manager = _manager(items)
     brief, sections, hidden = None, [], 0
     try:
         brief = view(state, user, day)
-        sections, hidden = _sections(state, user, brief)
+        sections, hidden = _sections(state, user, brief, manager)
     except ApiError as exc:
         if exc.code != "brief_not_found":
             raise
-    collected_items = state.items.items_for_day(user, day)
-    items = collected_items or []
     collected = max((i.collected_at for i in items), default=None)
     ranked = _ranked(sections)
     context = {
         "user": user,
-        "name": _display_name(items, user),
+        "name": manager.split()[0] if manager else user,
         "day": day,
         "day_label": long_date(day),
         "prev_day": day - timedelta(days=1),
