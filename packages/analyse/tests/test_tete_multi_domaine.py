@@ -101,6 +101,22 @@ def test_mesure_et_origines() -> None:
         }
     )
     assert "N (référence)" in summary
+    hybrid = T.union_summary(
+        {
+            "parakweet_tenu": {"N": result["simulateur"], "union": result["union"]},
+            "dev": {"N": result["simulateur"], "union": result["union"]},
+            "dev_mails": {"cartes": 77},
+            "verdicts": {},
+            "retenue": None,
+        }
+    )
+    assert "mails seuls" in hybrid and "N (référence)" not in hybrid
+
+
+def test_regle_hybride_garde_les_seuils() -> None:
+    assert T.REGLE_HYBRIDE["perte_dev_max"] == T.REGLE["perte_dev_max"]
+    assert T.REGLE_HYBRIDE["gain_parakweet_min"] == T.REGLE["gain_parakweet_min"]
+    assert T.REGLE_HYBRIDE["aveugle"] is False and T.REGLE_HYBRIDE["base"].startswith("N")
 
 
 def test_tete_binaire_et_validation_croisee() -> None:

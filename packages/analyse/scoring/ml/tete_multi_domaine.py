@@ -19,6 +19,7 @@ des chiffres sont commités.
 
     uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --croisement
     uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --union
+    uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --union-hybride
 
 La règle de décision (`REGLE`, `verdict`) est écrite et commitée avant toute mesure de l'union,
 validée par Théo le 09/12.
@@ -56,6 +57,21 @@ REGLE = {
     "ordre": "union simple d'abord ; union pondérée seulement si l'union simple est rejetée",
     "bruit": "valeurs ponctuelles pour le verdict ; « dev non concluant » si la borne basse de "
     "l'intervalle apparié de l'écart sur le dev est sous −0,03",
+}
+
+# Seconde règle, validée par Théo le 09/12 après le verdict de la première : sur le dev, la tête
+# simulateur texte seul ne fait que 0,60 quand N fait 0,87, la fiche porte l'essentiel. Elle
+# n'est PAS aveugle : un diagnostic hors règle a déjà montré l'union pondérée hybride face à N
+# (dev −0,035, Parakweet tenu +0,24). Elle fixe ce qu'on conclut, pas ce qu'on n'a pas vu.
+REGLE_HYBRIDE = REGLE | {
+    "base": "N, le modèle livré (P(demande) = somme des actions demandes) ; tête simulateur "
+    "binaire hybride affichée pour référence",
+    "entree": "384 colonnes + fiche ; la tête Parakweet seule reste sur le texte (fiche quasi "
+    "constante à l'apprentissage)",
+    "descriptif": "dev réduit aux mails (77 cartes) et par origine, hors verdict",
+    "portee": "retenue = l'apprentissage sur le domaine visé tient avec la fiche, argument pour "
+    "la demande de mails réels ; pas une livraison (tête binaire, N a 7 actions)",
+    "aveugle": False,
 }
 
 
@@ -281,25 +297,28 @@ def union(
     series: Path = C.SERIES,
     corpora: dict[str, Path] = C.CORPORA,
     log: Callable[[str], None] = lambda _: None,
+    fiche: bool = False,
 ) -> dict:
     """Étape 3 : quatre têtes binaires, mesurées sur Parakweet tenu à part et sur le dev,
-    puis le verdict de la règle fixée avant la mesure."""
+    puis le verdict de la règle fixée avant la mesure. `fiche` : seconde règle (REGLE_HYBRIDE),
+    têtes sur le texte et la fiche, comparées à N ; la tête Parakweet reste sur le texte."""
     embedder = embedder or FastEmbedder(DEFAULT_MODEL)
     cache = cache or VectorCache(cache_path(embedder))
     reference = C.Reference.load(model_path)
+    cols = slice(None) if fiche else slice(0, DIMENSION)
     log("cartes du simulateur…")
     examples, _ = C.training_examples(corpora)
     y_sim = demand_of_codes(C._codes(examples, "action"))
     log(f"{len(examples)} cartes ; encodage (cache {cache.path})…")
-    X_sim = _design([e.card for e in examples], embedder, cache)[:, :DIMENSION]
+    X_sim = _design([e.card for e in examples], embedder, cache)[:, cols]
     log("Parakweet et dev…")
     sentences, y_pk = load_parakweet(directory)
     X_pk_full = _design([parakweet_card(s, n) for n, s in enumerate(sentences)], embedder, cache)
-    X_pk = X_pk_full[:, :DIMENSION]
+    X_pk, X_pk_text = X_pk_full[:, cols], X_pk_full[:, :DIMENSION]
     held = holdout(y_pk)
     cards, origins, truth = C._dev_set(series)
     X_dev_full, y_dev = _design(cards, embedder, cache), demand_of_codes(truth["action"])
-    X_dev = X_dev_full[:, :DIMENSION]
+    X_dev, X_dev_text = X_dev_full[:, cols], X_dev_full[:, :DIMENSION]
 
     X_union = np.vstack([X_sim, X_pk[~held]])
     y_union = np.r_[y_sim, y_pk[~held]]
@@ -307,20 +326,24 @@ def union(
     log("quatre têtes…")
     heads = {
         "simulateur": fit_head(X_sim, y_sim),
-        "parakweet": fit_head(X_pk[~held], y_pk[~held]),
         "union": fit_head(X_union, y_union),
         "union_ponderee": C.fit_softmax(
             X_union, y_union, 2, HEAD_CONFIG, sample_weight=domain_weights(domains)
         ),
     }
+    parakweet = fit_head(X_pk_text[~held], y_pk[~held])
     on_pk = {n: head_score(h, X_pk[held]) for n, h in heads.items()}
     on_dev = {n: head_score(h, X_dev) for n, h in heads.items()}
-    n_scores = {
-        "parakweet_tenu": _r(auc(n_demand_score(reference, X_pk_full[held]), y_pk[held])),
-        "dev": _r(auc(n_demand_score(reference, X_dev_full), y_dev)),
-    }
+    on_pk["parakweet"] = head_score(parakweet, X_pk_text[held])
+    on_dev["parakweet"] = head_score(parakweet, X_dev_text)
+    n_pk, n_dev = n_demand_score(reference, X_pk_full[held]), n_demand_score(reference, X_dev_full)
+    base = "N" if fiche else "simulateur"
+    if fiche:
+        on_pk["N"], on_dev["N"] = n_pk, n_dev
+    order = (["N"] if fiche else []) + list(HEADS)
+    on_pk, on_dev = {n: on_pk[n] for n in order}, {n: on_dev[n] for n in order}
     log("mesures…")
-    pk, dev = measure(on_pk, y_pk[held]), measure(on_dev, y_dev)
+    pk, dev = measure(on_pk, y_pk[held], base), measure(on_dev, y_dev, base)
     verdicts = {
         name: verdict(
             dev[name]["ecart_base"]["ecart"],
@@ -329,7 +352,16 @@ def union(
         )
         for name in ("union", "union_ponderee")
     }
+    extra = {"dev_mails": by_origin(on_dev, y_dev, [c["source"] for c in cards]).get("mail", {})}
+    if not fiche:
+        extra = {
+            "N_reference": {
+                "parakweet_tenu": _r(auc(n_pk, y_pk[held])),
+                "dev": _r(auc(n_dev, y_dev)),
+            }
+        }
     return {
+        "base": base,
         "exemples": {
             "simulateur": len(y_sim),
             "simulateur_demandes": int(y_sim.sum()),
@@ -342,7 +374,7 @@ def union(
         "parakweet_tenu": pk,
         "dev": dev,
         "dev_par_origine": by_origin(on_dev, y_dev, origins),
-        "N_reference": n_scores,
+        **extra,
         "verdicts": verdicts,
         "retenue": choose(verdicts),
         "reglage": HEAD_CONFIG.as_dict(),
@@ -351,7 +383,7 @@ def union(
 
 def union_summary(result: dict) -> str:
     lines = [f"{'tête':<16}{'Parakweet tenu':>32}{'dev':>32}"]
-    for name in HEADS:
+    for name in result["dev"]:
         cells = []
         for part in ("parakweet_tenu", "dev"):
             e = result[part][name]
@@ -361,15 +393,18 @@ def union_summary(result: dict) -> str:
                 cell += f" {g['ecart']:+.3f} [{g['ic95'][0]:+.2f};{g['ic95'][1]:+.2f}]"
             cells.append(f"{cell:>32}")
         lines.append(f"{name:<16}{''.join(cells)}")
-    n = result["N_reference"]
-    lines.append(f"{'N (référence)':<16}{n['parakweet_tenu']:>32.3f}{n['dev']:>32.3f}")
+    if "N_reference" in result:
+        n = result["N_reference"]
+        lines.append(f"{'N (référence)':<16}{n['parakweet_tenu']:>32.3f}{n['dev']:>32.3f}")
+    if result.get("dev_mails"):
+        lines.append(f"dev, mails seuls (descriptif) : {result['dev_mails']}")
     lines.append(f"verdicts : {result['verdicts']} ; retenue : {result['retenue']}")
     return "\n".join(lines)
 
 
-def _save(key: str, value: dict) -> None:
+def _save(key: str, value: dict, rule_key: str = "regle", rule: dict = REGLE) -> None:
     report = json.loads(REPORT_PATH.read_text(encoding="utf-8")) if REPORT_PATH.exists() else {}
-    report.update({"regle": REGLE, key: value})
+    report.update({rule_key: rule, key: value})
     REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", "utf-8")
 
 
@@ -383,6 +418,12 @@ def main(argv: list[str]) -> int:
     if argv == ["--union"]:
         result = union(log=lambda line: print(line, flush=True))
         _save("union", result)
+        print(union_summary(result))
+        print(f"→ {REPORT_PATH.name}")
+        return 0
+    if argv == ["--union-hybride"]:
+        result = union(log=lambda line: print(line, flush=True), fiche=True)
+        _save("union_hybride", result, "regle_hybride", REGLE_HYBRIDE)
         print(union_summary(result))
         print(f"→ {REPORT_PATH.name}")
         return 0
