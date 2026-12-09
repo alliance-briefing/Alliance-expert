@@ -1,6 +1,6 @@
 # Fiche du modèle de briefing (lot 2, M6 à M9)
 
-Version du 25/11/2026 · référent : Théo Szappanyos · décisions : `docs/adr/0005-modele-multi-sources.md`
+Version du 25/11/2026, limites mises à jour le 09/12 · référent : Théo Szappanyos · décisions : `docs/adr/0005-modele-multi-sources.md`
 · plan et règles écrites avant chaque mesure : `packages/analyse/plan-modele.html` (§6, §11).
 
 ## À quoi il sert
@@ -53,6 +53,19 @@ brief : textes et actions recommandées ne reprennent que les titres.
 ## Limites et biais connus
 - **Décalage de domaine** : le modèle apprend sur un simulateur. La compréhension passe de 0,85
   (métiers jamais vus du simulateur) à 0,45 (texte réel) et 0,27 (démo).
+- **Ce que N comprend vraiment du texte (mesure du 09/12, `scoring/ml/tete_multi_domaine.py`,
+  règles écrites avant chaque mesure)** : sur la question « demande ou non » (action hors de
+  informer et rien), N fait 0,87 d'AUC sur le jeu de développement mais 0,62 sur 930 phrases de
+  mails réels tenues à part (Enron, corpus public Parakweet). Ce 0,87 tient surtout à la fiche
+  (0,80 avec la fiche seule) : le texte appris sur le simulateur ne transfère presque pas (0,60
+  sans la fiche). Une tête apprise sur le simulateur plus 3 719 phrases Parakweet garde le jeu de
+  développement (0,853, écart −0,017 [−0,07 ; +0,04], dans le bruit) et passe à 0,81 sur
+  Parakweet (+0,20). Réserves : la seconde règle n'était pas aveugle (un diagnostic avait déjà
+  montré l'union) ; la tête est binaire, N garde ses 7 actions et n'est pas remplacé ; le jeu
+  de développement « réel » compte 104 cartes, dont 70 du jeu Graph **synthétique** de David.
+  Conclusion : la tête doit apprendre sur du texte du domaine visé, d'où la demande de mails
+  réels de managers à Alliance Experts (ni plus de gabarits, ni réajustement de MiniLM sur le
+  simulateur : 0,945 sur le simulateur, 0,30 sur le réel).
 - **Jugement de Claude à l'entraînement, de Théo à la mesure** pour la priorité : sur T-gen, le
   modèle perd contre les règles sur les paires mail / tâche (0,756 contre 0,854), où Théo donne
   plus de poids au retard d'une tâche que les critères de Claude.
@@ -77,7 +90,10 @@ uv run python -m packages.analyse.scoring.ml.prioriser --figer                # 
 uv run python -m packages.analyse.scoring.ml.prioriser --echelle              # échelle 0-100
 uv run python -m packages.analyse.scoring.ml.selection --valider              # réglage de T et K
 uv run python -m packages.analyse.scoring.ml.selection --latence              # latence (M10)
+uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --union-hybride  # Parakweet, 09/12
 ```
+Parakweet (Apache 2.0, `github.com/ParakweetLabs/EmailIntentDataSet`, `src/resources/*.txt`) se
+télécharge dans `~/.cache/alliance-briefing/parakweet/`, jamais dans le dépôt.
 Les mesures sur les jeux gelés (`--mesurer`, `--mesurer-candidat`, `--mesurer-affaires`,
 `--mesurer-lot3`) refusent une seconde lecture du même modèle : leurs chiffres se relisent dans le
 journal, avec le commit et l'empreinte du modèle (étiquettes `m6-mesure-N` et `m9-mesure` quand le
