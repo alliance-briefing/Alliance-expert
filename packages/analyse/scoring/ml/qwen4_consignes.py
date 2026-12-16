@@ -392,10 +392,85 @@ def passer(cle: str, out: Path = AB.QWEN_DIR, **kwargs) -> dict:
     return AB.classer(name, out=out, system=systeme("R"), classify=classer_reflexion(b7), **kwargs)
 
 
+MESURE_PATH = Path(__file__).with_name("qwen4_consignes.json")
+
+
+def mesurer_v(out: Path = AB.QWEN_DIR, report_path: Path = MESURE_PATH) -> dict:
+    """V1 et V2 face à B7 sur les mêmes 600 cartes du choix (REGLE_CONSIGNE) : F1 macro 7 classes
+    repondéré, écart apparié, 95 %, 1 000 tirages ; V2 retenu seulement s'il bat aussi V1."""
+    import numpy as np
+
+    from packages.analyse.scoring.ml import qwen4_systeme as S
+
+    verifier()
+    rows = AB._read_jsonl(out / f"{SERIES['V1']}.jsonl")
+    truth = {t["task_id"]: t for t in AB._read_jsonl(out / f"{AB.REGLAGE}_verite.jsonl")}
+    reg = [t for t in truth.values() if t["bloc"] == "simulateur"]
+    counts: dict[str, int] = {}
+    for t in reg:
+        counts[t["strate"]] = counts.get(t["strate"], 0) + 1
+    tv = [truth[r["task_id"]] for r in rows]
+    y = np.array([S.IX[t["action"]] for t in tv])
+    w = np.array([t["effectif_strate"] / counts[t["strate"]] for t in tv], float)
+
+    def pred(path: Path) -> np.ndarray:
+        ans = AB._answers(path, rows)
+        return AB.codes([a["action"] if a else None for a in ans], S.ACTIONS)
+
+    b7 = pred(out / f"{AB.REGLAGE}_b7.jsonl")
+    v = {k: pred(out / f"{SERIES[k]}_b7.jsonl") for k in ("V1", "V2")}
+    gaps = {k: S.ic_ecart(v[k], b7, y, w) for k in v}
+    retenu = {k: g["ic95"][0] > 0 for k, g in gaps.items()}
+    v2_v1 = S.ic_ecart(v["V2"], v["V1"], y, w)
+    if retenu["V1"] and retenu["V2"]:
+        choix = "V2" if v2_v1["ic95"][0] > 0 else "V1"
+    else:
+        choix = next((k for k in ("V1", "V2") if retenu[k]), None)
+    report = {
+        "regle": "REGLE_CONSIGNE",
+        **AB._commit(),
+        "empreintes": EMPREINTES,
+        "cartes": len(rows),
+        "ecarts_a_B7": gaps,
+        "retenus": retenu,
+        "V2_contre_V1": v2_v1,
+        "consigne_retenue": choix or "B7",
+        "par_source": {
+            k: {
+                s: round(S.f1_pondere(p[m], y[m], w[m]), 4)
+                for s in sorted({t["source"] for t in tv})
+                for m in [np.array([t["source"] == s for t in tv])]
+            }
+            for k, p in (("B7", b7), *v.items())
+        },
+    }
+    path = report_path
+    old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    path.write_text(
+        json.dumps(old | {"V": report}, ensure_ascii=False, indent=1) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return report
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv == ["--exporter"]:
         print(json.dumps(exporter(), ensure_ascii=False))
+        return 0
+    if argv == ["--mesurer-v"]:
+        r = mesurer_v()
+        print(
+            json.dumps(
+                {
+                    k: r[k]
+                    for k in ("ecarts_a_B7", "V2_contre_V1", "consigne_retenue", "par_source")
+                },
+                ensure_ascii=False,
+                indent=1,
+            )
+        )
         return 0
     if len(argv) == 2 and argv[0] == "--classer" and argv[1] in SERIES:
         passer(argv[1], parallele=4 if argv[1].startswith("R") else AB.PARALLELE)
