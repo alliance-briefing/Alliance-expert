@@ -113,6 +113,7 @@ def test_choix_puis_controle_une_seule_fois(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(A, "_commit", lambda: {"commit": "abc", "code_modifie_depuis": False})
+    monkeypatch.setitem(S.SERIES_BASE, "V2", S.SERIES_BASE["B7"])
     _jeu(tmp_path)
     n = _n(tmp_path)
     choix = S.choisir(tmp_path, tmp_path / "choix.json", n_proba=n, log=lambda _: None)

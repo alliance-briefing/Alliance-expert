@@ -373,14 +373,48 @@ def _agir_humain(labels: dict) -> bool | None:
     return None if None in final.values() else False
 
 
-def charger(out: Path = A.QWEN_DIR) -> dict:
+# REGLE_CONSIGNE, « ensuite » : V2 retenue remplace S0 ; ses réponses viennent de ses séries.
+BASE = "V2"
+SERIES_BASE = {
+    "B7": {"reglage": (A.REGLAGE,), "parakweet": A.DISTILLATION},
+    "V2": {
+        "reglage": ("consigne_v2", "consigne_v2_choix", "consigne_v2_controle", "consigne_v2_fr"),
+        "parakweet": "consigne_v2_pk",
+    },
+}
+
+
+def reponses(names: Sequence[str], out: Path) -> dict[str, dict]:
+    """Les réponses valides réunies de plusieurs séries."""
+    valid: dict[str, dict] = {}
+    for name in names:
+        path = out / f"{name}_b7.jsonl"
+        if path.exists():
+            valid |= A._etat(path)[0]
+    return valid
+
+
+def charger(out: Path = A.QWEN_DIR, base: str = BASE, parties: Sequence[str] = ()) -> dict:
+    """Le réglage et les réponses de la base ; refuse s'il manque une réponse pour les parties
+    demandées (« choix », « controle », « mails_fr »)."""
     rows = A._read_jsonl(out / f"{A.REGLAGE}.jsonl")
     truth = {t["task_id"]: t for t in A._read_jsonl(out / f"{A.REGLAGE}_verite.jsonl")}
-    answers = A._answers(out / f"{A.REGLAGE}_b7.jsonl", rows)
+    valid = reponses(SERIES_BASE[base]["reglage"], out)
+    b7 = reponses(SERIES_BASE["B7"]["reglage"], out)
+
+    def part(r: dict) -> str:
+        return truth[r["task_id"]].get("partie") or truth[r["task_id"]]["bloc"]
+
+    missing = [r for r in rows if part(r) in parties and r["task_id"] not in valid]
+    if missing:
+        raise ValueError(f"{base} : {len(missing)} cartes sans réponse ({parties})")
     return {
         "rows": rows,
         "truth": truth,
-        "answers": dict(zip([r["task_id"] for r in rows], answers, strict=True)),
+        "answers": {r["task_id"]: valid.get(r["task_id"]) for r in rows},
+        "b7": {r["task_id"]: b7.get(r["task_id"]) for r in rows},
+        "base": base,
+        "out": out,
     }
 
 
@@ -442,7 +476,7 @@ def choisir(
     """Validation croisée par métier sur le jeu de choix ; le candidat le plus simple dont
     l'écart au meilleur n'est pas significatif ; paramètres et seuils finals appris sur tout le
     jeu de choix. Le contrôle n'est pas lu."""
-    data = charger(out)
+    data = charger(out, parties=("choix",))
     d = bloc_simulateur(data, "choix", n_proba, log)
     preds = {c: oof(c, d, d["metier"]) for c in CANDIDATS}
     f1 = {c: f1_pondere(p, d["y"], d["w"]) for c, p in preds.items()}
@@ -460,6 +494,7 @@ def choisir(
     report = {
         "regle": "REGLE_SYSTEME_FINAL",
         **A._commit(),
+        "base": data["base"],
         "cartes_choix": len(d["y"]),
         "f1_hors_pli": {c: round(v, 4) for c, v in f1.items()},
         "meilleur": best,
@@ -530,9 +565,8 @@ def garde_fous(
         result["mails_fr_doublement_juges"] = {"mails": int(double.sum())} | ic_auc(
             a[double], b[double], y[double]
         )
-    path = out / f"{A.DISTILLATION}_b7.jsonl"
-    if path.exists():
-        valid, _ = A._etat(path)
+    valid = reponses((SERIES_BASE[data.get("base", "B7")]["parakweet"],), out)
+    if valid:
         rows = [r for r in A._read_jsonl(out / f"{A.DISTILLATION}.jsonl") if r["task_id"] in valid]
         _, labels = T.load_parakweet()
         y = np.array([int(labels[int(r["task_id"][3:])]) for r in rows], int)
@@ -561,9 +595,11 @@ def controler(
     params = Params(
         pr["candidat"], pr["b_mail"], pr["b_autres"], tuple(pr["biais"][a] for a in ACTIONS)
     )
-    data = charger(out)
+    data = charger(out, parties=("controle", "mails_fr"))
     d = bloc_simulateur(data, "controle", n_proba, log)
     pred = {"S0": _pred(Params("S0"), d), "S1": _pred(Params("S1"), d), "retenu": _pred(params, d)}
+    rows_c = [r for r in data["rows"] if data["truth"][r["task_id"]].get("partie") == "controle"]
+    b7 = proba_qwen([data["b7"][r["task_id"]] for r in rows_c]).argmax(axis=1)
     gap = ic_ecart(pred["retenu"], pred["S0"], d["y"], d["w"])
     gap_s1 = ic_ecart(pred["S1"], pred["S0"], d["y"], d["w"])
     guards = garde_fous(data, params, n_full, out)
@@ -587,6 +623,8 @@ def controler(
         "candidat_du_choix": params.candidat,
         "ecart_au_S0": gap,
         "ecart_S1_au_S0": gap_s1,
+        "base": data["base"],
+        "ecart_au_B7": ic_ecart(pred["retenu"], b7, d["y"], d["w"]),
         "garde_fous": guards,
         "garde_fous_S1": guards_s1,
         "systeme_final": final,
