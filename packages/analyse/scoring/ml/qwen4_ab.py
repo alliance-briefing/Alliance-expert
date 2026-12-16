@@ -154,6 +154,69 @@ REGLE_REGROUPEMENTS = {
 }
 
 
+# Règle du système final, validée par Théo le 16/12 (« Oui, avec 95 % »), commitée avant toute
+# lecture des réponses de Qwen sur le jeu de réglage.
+REGLE_SYSTEME_FINAL = {
+    "question": "règles, N et seuils de confiance améliorent-ils B7 hors du dev ?",
+    "candidats": {
+        "S0": "B7, inchangé",
+        "S1": "S0 + règles par source : elles limitent les actions permises, Qwen choisit "
+        "parmi celles qui restent",
+        "S2": "S1 + N : a·log p(Qwen) + b·log p(N), un seul couple de poids",
+        "S3": "S2 avec des poids séparés pour les mails et pour les autres sources",
+        "S4": "S3 + un biais par classe",
+    },
+    "regles": {
+        "reunion": "annulée : rien ; sans réponse ou provisoire : repondre ; organisée par "
+        "le manager avec d'autres participants : preparer",
+        "tache": "terminée : rien ; sinon l'action du verbe de l'intitulé (TASK_VERBS) ; "
+        "verbe inconnu : Qwen décide",
+        "mail": "manager seulement en copie : informer ou rien ; envoyé par lui : rien",
+        "fichier": "modifié par lui : rien ; aucune autre règle",
+    },
+    "n_hors_pli": "N appris sans le métier de la carte ; pour les fichiers, sans le métier "
+    "ni le nom de fichier (premier mot)",
+    "jeux": {
+        "choix": "réglage, 9 métiers, 1 504 cartes du simulateur",
+        "controle": "réglage, métiers agence, commercial et daf, 496 cartes, lu une fois",
+        "garde_fous": "mails français générés, jugés par Théo ou Paul (agir ou non) ; "
+        "phrases Parakweet hors dev et hors tenu, étiquette humaine ; jamais pour régler",
+    },
+    "mesure": "F1 macro de l'action en 7 classes, cartes repondérées aux fréquences du "
+    "simulateur (effectif_strate) ; G3 et G2 rapportés",
+    "choix": "validation croisée par métier sur le jeu de choix ; le candidat le plus simple "
+    "dont l'écart au meilleur n'est pas significatif (95 %, 1 000 tirages, graine 0)",
+    "accepte": "sur le contrôle, borne basse de l'écart au-dessus de 0 face à S0 ; et sur "
+    "chaque garde-fou, pas de perte d'AUC « agir » (borne haute de l'écart sous 0)",
+    "sinon": "S1 s'il ne perd ni sur le contrôle ni sur les garde-fous ; sinon S0",
+    "affichage": {
+        "place": "G3 du système retenu : agir, informer ou rien",
+        "verbe": "si agir : l'action précise quand sa probabilité atteint t1 ; sinon "
+        "« Traiter » quand P(faire) + P(repondre) atteint t2 ; sinon « À traiter par vous »",
+        "juste": "l'action réelle est celle du verbe (faire ou repondre pour « Traiter ») ; "
+        "un verbe sur une carte informer ou rien est faux",
+        "seuils": "t1 puis t2 : les plus bas qui donnent 95 % de verbes justes sur le jeu de "
+        "choix, avec au moins 50 cartes affichées ; jamais retouchés ensuite",
+        "rapporte": "sur le contrôle : part de verbes justes, part des cartes « agir » avec "
+        "un verbe précis ; « atteint » si 95 %, « démontré » si la borne basse l'atteint",
+        "echec": "si aucun seuil n'atteint 95 %, aucun verbe précis n'est promis : on publie "
+        "la meilleure part obtenue, sans baisser l'objectif après coup",
+    },
+    "alertes": "hors verdict : règle d'injection, plus N à son seuil figé (0,8603) ; la "
+    "question d'alerte posée à Qwen aura sa propre règle",
+    "consigne": "inchangée ici ; toute variante demande sa règle, avant la lecture finale",
+    "lecture_finale": "une séance T-gen et T-démo, au journal : N, B7, regroupements, "
+    "système retenu et affichage ; bat N si la borne basse de l'écart sur T-gen est au-dessus "
+    "de 0 ; écart à B7 rapporté ; dev mixte décrit dans la même séance ; plus aucun réglage",
+    "interdit": "régler sur le dev, le tenu, T-gen ou T-démo ; ajouter un candidat ou une "
+    "règle après lecture du réglage ; relire le contrôle après un changement",
+    "biais": "réglage synthétique, étiqueté par construction, du même générateur que N : les "
+    "règles y sont justes par construction et les 95 % y seront plus faciles que sur du réel",
+    "aveugle": "oui pour les réponses de Qwen sur le réglage, non lues ; les règles et N ont "
+    "déjà été examinés sur les cartes d'entraînement",
+}
+
+
 def verdict_qwen4(
     ecart: tuple[float, float],
     blocs: dict[str, tuple[float, float]],
