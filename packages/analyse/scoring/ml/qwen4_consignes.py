@@ -173,6 +173,8 @@ SERIES |= {"R": "consigne_r", "A": "consigne_alerte"}
 SERIES |= {"V2_choix": "consigne_v2_choix", "V2_controle": "consigne_v2_controle"}
 # T-gen et T-démo avec V2 : envoyés, jamais lus avant la lecture finale unique.
 SERIES |= {"V2_geles": "consigne_v2_geles"}
+# Garde-fous du contrôle avec V2 : mails français et phrases Parakweet déjà passées par B7.
+SERIES |= {"V2_fr": "consigne_v2_fr", "V2_pk": "consigne_v2_pk"}
 TAILLE_V = 600
 TAILLE_R_ESSAI = 20
 SEUIL_R = 0.813
@@ -226,6 +228,12 @@ def exporter_v2(out: Path = AB.QWEN_DIR) -> dict:
         "V2_choix": [r for r in rows if r["task_id"] not in done],
         "V2_controle": [r for r in every if truth[r["task_id"]].get("partie") == "controle"],
         "V2_geles": AB._read_jsonl(out / f"{AB.GELES}.jsonl"),
+        "V2_fr": [r for r in every if truth[r["task_id"]]["bloc"] == "mails_fr"],
+        "V2_pk": [
+            r
+            for r in AB._read_jsonl(out / f"{AB.DISTILLATION}.jsonl")
+            if r["task_id"] in AB._etat(out / f"{AB.DISTILLATION}_b7.jsonl")[0]
+        ],
     }
     for key, data in series.items():
         path = out / f"{SERIES[key]}.jsonl"
@@ -404,7 +412,7 @@ def classer_alerte(row: dict, args: argparse.Namespace, system: str) -> dict:
 def passer(cle: str, out: Path = AB.QWEN_DIR, **kwargs) -> dict:
     """Une passe d'un essai, reprise possible comme --classer ; sortie à part."""
     name = SERIES[cle]
-    if cle in ("V1", "V2", "V2_choix", "V2_controle", "V2_geles"):
+    if cle in ("V1", "V2", "V2_choix", "V2_controle", "V2_geles", "V2_fr", "V2_pk"):
         return AB.classer(name, out=out, system=systeme(cle[:2]), **kwargs)
     if cle == "A":
         return AB.classer(name, out=out, system=systeme("A"), classify=classer_alerte, **kwargs)
