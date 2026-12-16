@@ -321,3 +321,15 @@ def test_regroupements_dans_l_ordre(tmp_path: Path) -> None:
     assert set(out) == {"G3", "G2", "G5"}
     assert Q.verdict_regroupement((-0.2, -0.1), {}) == "moins bon"
     assert Q.verdict_regroupement((0.1, 0.2), {"a": (-0.3, -0.1)}) == "non concluant"
+
+
+def test_jeu_de_reglage(tmp_path: Path) -> None:
+    sizes = Q.exporter_reglage(tmp_path)
+    assert sizes == {"simulateur": 2000, "mails_fr": 300, "total": 2300}
+    truth = [json.loads(x) for x in _lignes(tmp_path / f"{Q.REGLAGE}_verite.jsonl")]
+    sim = [t for t in truth if t["bloc"] == "simulateur"]
+    assert len({(t["persona"], t["case_id"]) for t in sim}) == 2000
+    assert not any(t["alerte"] == "oui" and t["action"] == "rien" for t in sim)
+    assert {t["partie"] for t in sim if t["metier"] in Q.METIERS_CONTROLE} == {"controle"}
+    rows = [json.loads(x) for x in _lignes(tmp_path / f"{Q.REGLAGE}.jsonl")]
+    assert all(set(r) <= {"task_id", "context", "card"} for r in rows)

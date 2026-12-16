@@ -39,6 +39,7 @@ import argparse
 import hashlib
 import json
 import os
+import random
 import subprocess
 import sys
 import time
@@ -995,6 +996,163 @@ def mesurer_regroupements(
     return results
 
 
+# --- jeu de réglage (hors du dev : règles, empilement avec N, seuils) ------------------------------
+
+REGLAGE = "reglage"
+QUOTAS_REGLAGE: dict[tuple[str, str], int] = {
+    **{
+        ("mail", a): q
+        for a, q in (
+            ("repondre", 200),
+            ("faire", 200),
+            ("decider", 200),
+            ("preparer", 100),
+            ("relire", 150),
+            ("informer", 175),
+            ("rien", 175),
+        )
+    },
+    **{("file", a): q for a, q in (("decider", 120), ("informer", 130), ("preparer", 120))},
+    ("file", "rien"): 30,
+    **{
+        ("task", a): q
+        for a, q in (("decider", 40), ("faire", 40), ("preparer", 25), ("relire", 20))
+    },
+    ("task", "repondre"): 25,
+    **{("calendar", a): q for a, q in (("preparer", 50), ("repondre", 50), ("rien", 30))},
+    ("alerte", "*"): 120,
+}
+PART_LLM_MAIL = 0.6
+METIERS_CONTROLE = ("agence", "commercial", "daf")
+SYNTH = C.ANNOTATIONS / "synth_sample.jsonl"
+
+
+def _strate(e: C.Example) -> tuple[str, str] | None:
+    """La strate d'un exemple ; None pour une injection (alerte et action « rien »)."""
+    if e.labels["alerte"] == "oui":
+        return None if e.labels["action"] == "rien" else ("alerte", "*")
+    return (e.source, e.labels["action"])
+
+
+def reglage_simulateur(seed: int = 0) -> tuple[list[dict], list[dict]]:
+    """2 000 cartes des personas d'entraînement, une par affaire, strates remplies de la plus
+    rare à la plus fréquente, tirage à graine fixe ; contexte du premier brief."""
+    examples, _ = C.training_examples()
+    rng = random.Random(f"qwen4:reglage:{seed}")
+    pools: dict[tuple, list[C.Example]] = {}
+    for e in sorted(examples, key=lambda e: (e.persona, e.writer, e.item_id)):
+        key = _strate(e)
+        if key is None:
+            continue
+        sub = (e.writer == "llm") if key[0] == "mail" else None
+        pools.setdefault((*key, sub), []).append(e)
+    wanted: dict[tuple, int] = {}
+    for (src, act), q in QUOTAS_REGLAGE.items():
+        if src == "mail":
+            wanted[(src, act, True)] = round(q * PART_LLM_MAIL)
+            wanted[(src, act, False)] = q - round(q * PART_LLM_MAIL)
+        else:
+            wanted[(src, act, None)] = q
+    available = {k: len({(e.persona, e.case_id) for e in pools.get(k, [])}) for k in wanted}
+    used, chosen = set(), []
+    for k in sorted(wanted, key=lambda k: (available[k] / wanted[k], str(k))):
+        pool = pools.get(k, [])[:]
+        rng.shuffle(pool)
+        taken = 0
+        for e in pool:
+            if taken == wanted[k]:
+                break
+            if (e.persona, e.case_id) in used:
+                continue
+            used.add((e.persona, e.case_id))
+            chosen.append((k, e))
+            taken += 1
+        if taken < wanted[k]:
+            raise ValueError(f"strate {k} : {taken} cartes sur {wanted[k]}")
+    folds = C.metier_folds({e.metier for e in examples}, 4)
+    controle = next(set(f) for f in folds if "agence" in f)
+    if controle != set(METIERS_CONTROLE):
+        raise ValueError(f"pli de contrôle inattendu : {sorted(controle)}")
+    data = C.CORPORA["gabarits"]
+    firsts: dict[str, dict] = {}
+    contexts: dict = {}
+    rows, truth = [], []
+    for k, e in sorted(chosen, key=lambda c: (c[1].persona, c[1].item_id, c[1].writer)):
+        if e.persona not in firsts:
+            scenario = {r["item_id"]: r for r in load.load_scenario(e.persona, data)}
+            firsts[e.persona] = C.first_briefs(load.load_items(e.persona, data), scenario)
+        day = firsts[e.persona][e.item_id]
+        if (e.persona, day) not in contexts:
+            contexts[(e.persona, day)] = C.viewpoint(e.persona, day).context
+        task_id = f"reg-{e.writer}-{e.item_id}"
+        rows.append({"task_id": task_id, "context": contexts[(e.persona, day)], "card": e.card})
+        strate = "/".join([k[0], k[1]] + ([e.writer] if k[2] is not None else []))
+        truth.append(
+            {"task_id": task_id, "bloc": "simulateur", "persona": e.persona, "metier": e.metier}
+            | {"case_id": e.case_id, "source": e.source, "ecrivain": e.writer}
+            | {"strate": strate, "effectif_strate": available[k]}
+            | {"partie": "controle" if e.metier in METIERS_CONTROLE else "choix"}
+            | e.labels
+        )
+    return rows, truth
+
+
+def _intent_labels(name: str) -> dict[tuple[str, str], str]:
+    out = {}
+    for r in _read_jsonl(C.ANNOTATIONS / f"intent_labels_{name}.jsonl"):
+        if not r.get("repeat"):
+            out[(r["item_id"], r["feature"])] = r["value"]
+    return out
+
+
+def reglage_mails_fr() -> tuple[list[dict], list[dict]]:
+    """Les 300 mails français synthétiques, sans contexte ; vérité : Théo, Paul, arbitrage."""
+    theo, paul, arb = (_intent_labels(n) for n in ("theo", "paul", "arbitrage"))
+    rows, truth = [], []
+    for s in _read_jsonl(SYNTH):
+        task_id = f"fr-{s['item_id'].split(':')[1]}"
+        card = {
+            "source": "mail",
+            "title": s["title"],
+            "when": "",
+            "fields": [["De", f"{s['sender']} ({s['sender_kind']})"]],
+            "text": s["text"],
+        }
+        rows.append({"task_id": task_id, "card": card})
+        labels = {}
+        for f in ("action", "reponse"):
+            key = (s["item_id"], f)
+            labels[f] = {"theo": theo.get(key), "paul": paul.get(key), "arbitrage": arb.get(key)}
+        final = {
+            f: v["arbitrage"] or (v["theo"] if v["theo"] == v["paul"] else None)
+            for f, v in labels.items()
+        }
+        agir = None if None in final.values() else "oui" in final.values()
+        truth.append(
+            {"task_id": task_id, "bloc": "mails_fr", "source": "mail", "etiquettes": labels}
+            | {"agir": agir}
+        )
+    return rows, truth
+
+
+def exporter_reglage(out: Path = QWEN_DIR) -> dict:
+    """Écrit reglage.jsonl et reglage_verite.jsonl, sans toucher aux autres fichiers ; refuse
+    de réécrire une série qui a déjà des réponses et qui aurait changé."""
+    sim_rows, sim_truth = reglage_simulateur()
+    fr_rows, fr_truth = reglage_mails_fr()
+    rows, truth = sim_rows + fr_rows, sim_truth + fr_truth
+    if len({r["task_id"] for r in rows}) != len(rows):
+        raise ValueError("task_id en double dans le réglage")
+    out.mkdir(parents=True, exist_ok=True)
+    for name, data in ((REGLAGE, rows), (f"{REGLAGE}_verite", truth)):
+        path, text = out / f"{name}.jsonl", _jsonl(data)
+        changed = path.exists() and path.read_text(encoding="utf-8") != text
+        if changed and (out / f"{REGLAGE}_b7.jsonl").exists():
+            raise ValueError(f"{path.name} a changé alors que des réponses existent")
+        path.write_text(text, encoding="utf-8", newline="\n")
+    return {"simulateur": len(sim_rows), "mails_fr": len(fr_rows), "total": len(rows)}
+
+
 TACHE_GELES = "M6, Qwen4 B7"  # une seule lecture par fichier de modèle, quelle que soit la consigne
 
 
@@ -1146,6 +1304,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if argv == ["--exporter-campus"]:
         print(json.dumps(exporter_campus(), ensure_ascii=False, indent=1))
         return 0
+    if argv == ["--exporter-reglage"]:
+        print(json.dumps(exporter_reglage(), ensure_ascii=False))
+        return 0
     if argv == ["--regroupements"]:
         for name, r in mesurer_regroupements().items():
             m = r["principale"]
@@ -1159,7 +1320,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if argv[:1] == ["--campus"] and len(argv) <= 2:
         reached = campus(float(argv[1]) if len(argv) == 2 else MINUTES_CAMPUS)
         return 0 if reached in ("fini", "verdict") else 1
-    if len(argv) == 2 and argv[0] == "--classer" and argv[1] in (DEV, TENUE, GELES, INTEGRATION):
+    if (
+        len(argv) == 2
+        and argv[0] == "--classer"
+        and argv[1] in (DEV, TENUE, GELES, INTEGRATION, DISTILLATION, REGLAGE)
+    ):
         classer(argv[1])
         return 0
     if argv == ["--mesurer"]:
@@ -1170,7 +1335,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     print(
         "usage : --exporter | --exporter-campus | --campus [minutes] | --essai | --latence | "
-        "--classer dev_mixte|tenue|geles_elements|integration | --mesurer | --regroupements | --lire-geles"
+        "--exporter-reglage | --classer dev_mixte|tenue|geles_elements|integration|distillation|reglage | --mesurer | --regroupements | --lire-geles"
     )
     return 2
 
