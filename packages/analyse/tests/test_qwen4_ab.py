@@ -276,3 +276,18 @@ def test_lecture_gelee_seulement_si_retenu_et_une_seule_fois(tmp_path: Path) -> 
 def test_lecture_gelee_sans_reponse_compte_faux(tmp_path: Path) -> None:
     results = Q.lire_geles(**_geles(tmp_path, "retenu", False))
     assert results["T-démo"]["B7"] == 0.0 and results["T-démo"]["sans_reponse"] == 60
+
+
+def test_une_panne_du_serveur_n_use_pas_la_relance(tmp_path: Path) -> None:
+    rows = _serie(tmp_path / "serie.jsonl", 2)
+
+    def panne(row: dict, args: object, system: str) -> dict:
+        if row["task_id"] == "t0":
+            return {"task_id": "t0", "erreur": "HTTP Error 400: Bad Request"}
+        return {"task_id": "t1", "erreur": "HTTP Error 503: Service Unavailable"}
+
+    for _ in range(3):
+        last = Q.classer("serie", 1, tmp_path, classify=panne, system="c", log=lambda _: None)
+    assert last["ecrites"] == 1  # seule la carte en panne est encore envoyée
+    with pytest.raises(ValueError, match="1 cartes à classer"):
+        Q._answers(tmp_path / "serie_b7.jsonl", rows)

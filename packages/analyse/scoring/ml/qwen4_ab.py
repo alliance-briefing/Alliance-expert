@@ -287,10 +287,21 @@ def exporter(out: Path = QWEN_DIR) -> dict:
 # --- passe de B7 sur le serveur ------------------------------------------------------------------
 
 
+def panne(r: dict) -> bool:
+    """Une erreur sans réponse du modèle (tunnel coupé, serveur arrêté ou en rechargement) : elle
+    ne compte pas comme tentative (la règle juge les réponses de Qwen, pas la disponibilité du
+    serveur partagé). Une requête refusée pour elle-même (HTTP 400) compte, elle ne passera pas
+    mieux à la relance."""
+    return "erreur" in r and "HTTP Error 400" not in r["erreur"]
+
+
 def _etat(path: Path) -> tuple[dict[str, dict], Counter]:
-    """Réponses valides (une action du guide) et nombre de tentatives, par carte."""
+    """Réponses valides (une action du guide) et nombre de tentatives, par carte ; les pannes du
+    serveur restent écrites mais ne sont pas des tentatives."""
     valid, attempts = {}, Counter()
     for r in _read_jsonl(path):
+        if panne(r):
+            continue
         attempts[r["task_id"]] += 1
         if "erreur" not in r and r.get("action") in C.ACTIONS:
             valid[r["task_id"]] = r
@@ -791,6 +802,10 @@ def mesurer(
             "consigne_sha256": CONSIGNE_SHA256,
         },
         "series_sha256": {name: C._sha(out / f"{name}.jsonl") for name in (DEV, TENUE)},
+        "pannes_serveur": {
+            name: sum(panne(r) for r in _read_jsonl(out / f"{name}_b7.jsonl"))
+            for name in (DEV, TENUE)
+        },
         "dev_mixte": dev,
         "auc_tenue": tenue,
         "latence": {
