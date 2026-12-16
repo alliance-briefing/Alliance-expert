@@ -142,29 +142,10 @@ class LearnedScorer:
         import numpy as np
 
         from packages.analyse.scoring.ml import comprendre, prioriser
-        from packages.analyse.scoring.ml.annoter import card
 
-        mine = [item for item in items if item.owner_user_id == user]
-        known = [item for item in mine if item.created_at <= now]
-        vp = viewpoint_for(persona_for(user, mine), mine, now)
-        to_score = {
-            case.case_id: [
-                i
-                for i in case.items
-                if i.owner_user_id == user
-                and on_brief(i, now)
-                and not is_injection(i)
-                and noise_reason(i) is None
-            ]
-            for case in cases
-        }
-        elements = sorted(
-            {i.item_id: i for its in to_score.values() for i in its}.values(),
-            key=lambda i: i.item_id,
-        )
+        to_score, elements, cards = brief_cards(cases, items, user, now)
         if not elements:
             return {}
-        cards = [card(i, vp, known) for i in elements]
         u = self.understanding
         X = comprendre.design(cards, self.embedder, u.fiche, None, u.texte)
         signals = np.array([prioriser.card_signals(c) for c in cards])
@@ -208,6 +189,34 @@ class LearnedScorer:
             key=lambda x: (-x[0], x[1]),
         )
         return [REASONS[name] for _, name in contributions][:MAX_REASONS]
+
+
+def brief_cards(
+    cases: Sequence[Case], items: Sequence[Item], user: str, now: datetime
+) -> tuple[dict[str, list[Item]], list[Item], list[dict]]:
+    """Les éléments notés de chaque affaire, et les cartes de ces éléments (ordre des item_id),
+    exactement comme la compréhension les lit au brief : seulement les items de `user`."""
+    from packages.analyse.scoring.ml.annoter import card
+
+    mine = [item for item in items if item.owner_user_id == user]
+    known = [item for item in mine if item.created_at <= now]
+    vp = viewpoint_for(persona_for(user, mine), mine, now)
+    to_score = {
+        case.case_id: [
+            i
+            for i in case.items
+            if i.owner_user_id == user
+            and on_brief(i, now)
+            and not is_injection(i)
+            and noise_reason(i) is None
+        ]
+        for case in cases
+    }
+    elements = sorted(
+        {i.item_id: i for its in to_score.values() for i in its}.values(),
+        key=lambda i: i.item_id,
+    )
+    return to_score, elements, [card(i, vp, known) for i in elements]
 
 
 def on_brief(item: Item, now: datetime) -> bool:

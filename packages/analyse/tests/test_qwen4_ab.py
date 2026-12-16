@@ -161,3 +161,69 @@ def test_latences_froid_et_chaud() -> None:
 
 def test_commande_inconnue() -> None:
     assert Q.main(["--inconnu"]) == 2
+
+
+def test_cle_de_cache_du_message_envoye() -> None:
+    card = {"source": "mail", "title": "Objet", "when": "hier", "fields": [], "text": "Bonjour"}
+    key = Q.card_key("", card)
+    assert len(key) == 64 and key == Q.card_key("", dict(card))
+    assert key != Q.card_key("Vous êtes Claire.", card)
+
+
+def test_cartes_des_series_et_d_une_journee_de_demo() -> None:
+    affaires = Q.series_cards("m5-tgen-affaires")  # 50 paires d'affaires, plusieurs éléments
+    assert len(affaires) > 100 and all("source" in c for c in affaires)
+    cards = Q.demo_cards("2026-10-05")
+    assert cards and all({"source", "title", "text"} <= set(c) for c in cards)
+
+
+def _campus_files(out: Path) -> None:
+    for name in (Q.DEV, Q.TENUE, Q.GELES, Q.INTEGRATION, Q.DISTILLATION):
+        _serie(out / f"{name}.jsonl", 3)
+
+
+def _repond(row: dict, args: object, system: str) -> dict:
+    return {"task_id": row["task_id"], "action": "faire", "latence_s": 0.1}
+
+
+def _mesure(verdict: str) -> object:
+    def measure(out: Path) -> dict:
+        main = {"B7": 0.9, "N": 0.5, "ecart": 0.4, "ic95": [0.3, 0.5]}
+        return {"dev_mixte": {"principale": main}, "objectif_095": "non atteint"} | {
+            "verdict": verdict
+        }
+
+    return measure
+
+
+def _essai(**kwargs: object) -> list[dict]:
+    return [{"action": "faire", "p_action": {"faire": 1.0}}]
+
+
+def test_le_campus_n_envoie_le_reste_que_si_qwen_est_retenu(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Q, "consigne", lambda: "consigne")
+    _campus_files(tmp_path)
+    quiet = {"out": tmp_path, "classify": _repond, "test": _essai, "log": lambda _: None}
+    assert Q.campus(50, measure=_mesure("non concluant"), **quiet) == "verdict"
+    assert (tmp_path / f"{Q.DEV}_b7.jsonl").exists()
+    assert not (tmp_path / f"{Q.GELES}_b7.jsonl").exists()
+    assert Q.campus(50, measure=_mesure("retenu"), **quiet) == "fini"
+    for name in (Q.GELES, Q.INTEGRATION, Q.DISTILLATION):
+        assert len(_lignes(tmp_path / f"{name}_b7.jsonl")) == 3
+
+
+def _lignes(path: Path) -> list[str]:
+    return [line for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def test_le_campus_s_arrete_a_l_heure_et_sur_un_essai_rate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Q, "consigne", lambda: "consigne")
+    _campus_files(tmp_path)
+    quiet = {"out": tmp_path, "classify": _repond, "log": lambda _: None}
+    assert Q.campus(5, test=lambda **_: [{"action": "?"}], **quiet) == "essai"
+    assert Q.campus(0, test=_essai, measure=_mesure("retenu"), **quiet) == Q.DEV
+    assert len(_lignes(tmp_path / "latence_b7.jsonl")) == 1  # une réponse, puis l'heure

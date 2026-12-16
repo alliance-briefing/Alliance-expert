@@ -23,6 +23,11 @@ Déroulé (séries et réponses dans `~/.cache/alliance-briefing/qwen4/`, hors d
     uv run python -m packages.analyse.scoring.ml.qwen4_ab --classer tenue
     uv run python -m packages.analyse.scoring.ml.qwen4_ab --mesurer
 
+Au campus, une seule commande enchaîne tout par priorité, dans le temps donné (relançable) :
+
+    uv run python -m packages.analyse.scoring.ml.qwen4_ab --exporter-campus   # avant, sans serveur
+    uv run python -m packages.analyse.scoring.ml.qwen4_ab --campus 50
+
 `--classer` reprend où il s'est arrêté : il ne classe que les cartes sans réponse valide et à
 moins de deux tentatives (la passe et sa relance) ; il s'arrête après 8 erreurs d'affilée
 (tunnel ou serveur coupé). `--mesurer` refuse une passe incomplète ou une consigne modifiée.
@@ -308,10 +313,12 @@ def classer(
     classify: Callable = Q.classify,
     system: str | None = None,
     log: Callable[[str], None] = print,
+    deadline: float | None = None,
 ) -> dict:
     """Une passe de B7 sur la série `nom` (ou ses cartes `ids`) : seules les cartes sans réponse
     valide et à moins de TENTATIVES tentatives, chaque réponse écrite dès qu'elle arrive ; arrêt
-    après ARRET erreurs d'affilée. Clé et adresse : $env:QWEN_CLE et $env:QWEN_URL."""
+    après ARRET erreurs d'affilée, ou à l'heure `deadline` (time.time()). Clé et adresse :
+    $env:QWEN_CLE et $env:QWEN_URL."""
     key = os.environ.get("QWEN_CLE", "")
     if not key and classify is Q.classify:
         raise ValueError("clé absente : $env:QWEN_CLE")
@@ -346,6 +353,9 @@ def classer(
                 if streak >= ARRET:
                     log(f"{ARRET} erreurs d'affilée : passe arrêtée (tunnel ou serveur ?)")
                     break
+                if deadline is not None and time.time() > deadline:
+                    log("temps écoulé : passe arrêtée, elle reprendra au prochain lancement")
+                    break
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
     valid, attempts = _etat(path)
@@ -369,7 +379,7 @@ def latence(out: Path = QWEN_DIR, n: int = LATENCE_CARTES, **kwargs) -> dict:
     """La latence une requête à la fois : `n` cartes du dev mixte tirées à graine fixe, réponses
     à part (`latence_b7.jsonl`), jamais comptées dans la mesure."""
     rows = _read_jsonl(out / f"{DEV}.jsonl")
-    chosen = np.random.default_rng(T.SEED).choice(len(rows), n, replace=False)
+    chosen = np.random.default_rng(T.SEED).choice(len(rows), min(n, len(rows)), replace=False)
     ids = [rows[i]["task_id"] for i in sorted(chosen.tolist())]
     return classer(DEV, parallele=1, out=out, ids=ids, sortie="latence", **kwargs)
 
@@ -386,6 +396,151 @@ def essai(out: Path = QWEN_DIR, n: int = 3, **kwargs) -> list[dict]:
     classer("essai", parallele=1, out=out, **kwargs)
     truth = {f"essai-{e.writer}-{e.item_id}": e.labels["action"] for e in examples[:n]}
     return [r | {"attendu": truth[r["task_id"]]} for r in _read_jsonl(out / "essai_b7.jsonl")]
+
+
+# --- séries du campus, envoyées seulement si B7 est retenu -----------------------------------------
+
+GELES = "geles_elements"  # lecture de la règle : T-gen et T-démo, carte et contexte comme le dev
+INTEGRATION = "integration"  # cartes du brief appris, sans contexte, comme dans learned.py
+DISTILLATION = "distillation"  # phrases Parakweet apprises hors du dev, étiquetées par Qwen
+TAILLE_GELES = 210  # 150 éléments de T-gen, 60 de T-démo
+# Groupes de l'intégration, du plus utile au moins utile : une carte n'est envoyée qu'une fois,
+# dans le premier groupe qui la contient.
+GROUPES = (
+    "paires_entrainement",  # M8 réappris : les paires jugées par Claude (tours 1 à 3)
+    "jours_lot3",  # mesure du brief : les 6 journées annotées par le lot 3
+    "paires_geles",  # lecture de M8 : paires et affaires de T-gen, paires de T-démo
+    "jours_demo",  # les autres journées de démo : démo rejouée après le 31/12, latence du brief
+)
+# Journées annotées par le lot 3 (origin/l3/feat/annotations-dev, eval/annotations/dev).
+JOURS_LOT3 = ("2026-10-05", "2026-10-08", "2026-10-09", "2026-10-12", "2026-10-13", "2026-10-15")
+DEBIT = 24 / 10.5  # cartes par seconde à 8 en parallèle (essai de David, 16/12) : estimation
+
+
+def card_key(context: str, card: dict) -> str:
+    """L'empreinte d'une question posée à Qwen : la consigne et le message exact que
+    qwen_classer lui envoie (contexte, puis la carte en texte). Clé du cache des réponses."""
+    message = (context + "\n\n" + Q.card_text(card)).strip()
+    return _sha_text(CONSIGNE_SHA256 + "\n" + message)
+
+
+def geles_rows() -> list[dict]:
+    """Les éléments jugés de T-gen et T-démo, avec leur contexte, comme le dev."""
+    rows = []
+    for label, name in C.FROZEN_SETS.items():
+        judged = C.final_labels(name, C.SERIES)  # seulement pour garder les cartes jugées
+        for t in C.load_series(C.SERIES / f"{name}.jsonl"):
+            if t["task_id"] in judged:
+                task_id = f"{label}:{t['task_id']}"
+                rows.append(
+                    {"task_id": task_id, "context": t.get("context", ""), "card": t["card"]}
+                )
+    return rows
+
+
+def series_cards(name: str) -> list[dict]:
+    """Toutes les cartes d'une série d'annotation : élément, paire (a, b) ou affaires (items)."""
+    out = []
+    for task in C.load_series(C.SERIES / f"{name}.jsonl"):
+        for side in ("card", "a", "b"):
+            shown = task.get(side)
+            if shown is not None:
+                out += shown.get("items", [shown])
+    return out
+
+
+class _Recorder:
+    """Un scoreur qui garde les cartes que le score appris lirait, sans rien noter."""
+
+    def __init__(self) -> None:
+        self.cards: list[dict] = []
+
+    def score_cases(self, cases: Sequence, items: Sequence, user: str, now: object) -> dict:
+        from packages.analyse.scoring.learned import brief_cards
+
+        self.cards += brief_cards(cases, items, user, now)[2]
+        return {}
+
+
+def demo_cards(day: str) -> list[dict]:
+    """Les cartes du brief appris d'une journée de démo, construites par `learned.brief_cards`."""
+    from contracts import demo_data
+    from packages.analyse.brief import generate_brief
+
+    recorder = _Recorder()
+    generate_brief(demo_data.load_items(day), demo_data.DEFAULT_USER, day, scorer=recorder)
+    return recorder.cards
+
+
+def integration_rows() -> tuple[list[dict], list[dict]]:
+    """Les cartes de l'intégration, sans contexte, chacune une fois, groupes dans l'ordre."""
+    from contracts import demo_data
+    from packages.analyse.scoring.ml import jeux_m5, prioriser
+
+    frozen_pairs = (jeux_m5.NAMES["paires"], jeux_m5.NAMES["affaires"], jeux_m5.NAMES["demo"])
+    sources = {
+        "paires_entrainement": lambda: [
+            c for n in prioriser.drawn_rounds() for c in series_cards(prioriser.round_name(n))
+        ],
+        "jours_lot3": lambda: [c for day in JOURS_LOT3 for c in demo_cards(day)],
+        "paires_geles": lambda: [c for name in frozen_pairs for c in series_cards(name)],
+        "jours_demo": lambda: [
+            c
+            for day in demo_data.available_days()
+            if day not in JOURS_LOT3
+            for c in demo_cards(day)
+        ],
+    }
+    rows, groups, seen = [], [], set()
+    for group in GROUPES:
+        for card in sources[group]():
+            key = card_key("", card)
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({"task_id": f"int-{key[:20]}", "card": card})
+            groups.append({"task_id": f"int-{key[:20]}", "groupe": group, "cle": key})
+    return rows, groups
+
+
+def distillation_rows() -> list[dict]:
+    """Les phrases Parakweet apprises (80 %) hors des 1 000 du dev : jamais le tenu à part."""
+    sentences, y = T.load_parakweet()
+    taken = set(T.annotation_sample(y).tolist())
+    train = np.flatnonzero(~T.holdout(y))
+    return [
+        {"task_id": f"pk-{i:05d}", "card": T.parakweet_card(sentences[i], int(i))}
+        for i in train.tolist()
+        if i not in taken
+    ]
+
+
+def exporter_campus(out: Path = QWEN_DIR) -> dict:
+    """Écrit les séries à envoyer seulement si B7 est retenu, et le temps estimé de chacune."""
+    geles = geles_rows()
+    if len(geles) != TAILLE_GELES:
+        raise ValueError(f"jeux gelés : {len(geles)} éléments au lieu de {TAILLE_GELES}")
+    integration, groups = integration_rows()
+    distillation = distillation_rows()
+    out.mkdir(parents=True, exist_ok=True)
+    files = {
+        GELES: geles,
+        INTEGRATION: integration,
+        f"{INTEGRATION}_groupes": groups,
+        DISTILLATION: distillation,
+    }
+    for name, data in files.items():
+        path, text = out / f"{name}.jsonl", _jsonl(data)
+        changed = path.exists() and path.read_text(encoding="utf-8") != text
+        if changed and (out / f"{name}_b7.jsonl").exists():
+            raise ValueError(f"{path.name} a changé alors que des réponses existent")
+        path.write_text(text, encoding="utf-8", newline="\n")
+    sizes = {GELES: len(geles)} | dict(Counter(g["groupe"] for g in groups))
+    sizes[DISTILLATION] = len(distillation)
+    return {
+        "cartes": sizes,
+        "minutes_estimees": {k: round(v / DEBIT / 60, 1) for k, v in sizes.items()},
+    }
 
 
 # --- mesure ----------------------------------------------------------------------------------------
@@ -656,6 +811,62 @@ def mesurer(
     return result
 
 
+MINUTES_CAMPUS = 50  # une heure sur place, moins l'installation et une marge
+
+
+def _complete(nom: str, out: Path) -> bool:
+    rows = _read_jsonl(out / f"{nom}.jsonl")
+    valid, attempts = _etat(out / f"{nom}_b7.jsonl")
+    return all(r["task_id"] in valid or attempts[r["task_id"]] >= TENTATIVES for r in rows)
+
+
+def campus(
+    minutes: float = MINUTES_CAMPUS,
+    out: Path = QWEN_DIR,
+    classify: Callable = Q.classify,
+    measure: Callable[..., dict] = mesurer,
+    test: Callable[..., list[dict]] = essai,
+    log: Callable[[str], None] = print,
+) -> str:
+    """Tout le passage au campus, dans l'ordre de priorité, sans dépasser `minutes` ; relançable
+    (chaque passe reprend où elle s'est arrêtée). Renvoie l'étape atteinte.
+
+    1. essai (3 cartes d'entraînement) ; 2. latence (50 cartes, une à la fois) ; 3. dev mixte
+    puis tenu à part, chacun avec sa relance ; 4. mesure et verdict de la règle ; 5. seulement si
+    B7 est retenu : jeux gelés (lecture de la règle), cartes de l'intégration, distillation."""
+    deadline = time.time() + minutes * 60
+    kw = {"out": out, "classify": classify, "log": log, "deadline": deadline}
+    answers = test(**kw)
+    if not any(r.get("action") in C.ACTIONS for r in answers):
+        log("essai sans réponse valide : vérifier le tunnel et $env:QWEN_CLE, sinon écrire à David")
+        return "essai"
+    if not any(r.get("p_action") for r in answers):
+        log("attention : pas de probabilités ; l'AUC tenue utilisera les actions répondues")
+    latence(**kw)
+    for nom in (DEV, TENUE):
+        for _ in range(TENTATIVES):
+            if not _complete(nom, out) and time.time() < deadline:
+                classer(nom, **kw)
+        if not _complete(nom, out):
+            log(f"{nom} incomplet : relancer --campus (avant le 31/12) pour finir")
+            return nom
+    result = measure(out=out)
+    main_ = result["dev_mixte"]["principale"]
+    log(f"F1 B7 {main_['B7']} · N {main_['N']} · écart {main_['ecart']} {main_['ic95']}")
+    log(f"objectif 0,95 : {result['objectif_095']} · verdict : {result['verdict']}")
+    if result["verdict"] != "retenu":
+        log("règle : N reste ; rien d'autre n'est envoyé au serveur")
+        return "verdict"
+    for nom in (GELES, INTEGRATION, DISTILLATION):
+        if time.time() >= deadline:
+            log(f"temps écoulé avant {nom} : relancer --campus pour continuer")
+            return nom
+        classer(nom, **kw)
+    left = max(0.0, (deadline - time.time()) / 60)
+    log(f"campus terminé ({left:.0f} min de marge) ; tout le reste se fait sur processeur")
+    return "fini"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv == ["--exporter"]:
@@ -668,7 +879,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if argv == ["--latence"]:
         latence()
         return 0
-    if len(argv) == 2 and argv[0] == "--classer" and argv[1] in (DEV, TENUE):
+    if argv == ["--exporter-campus"]:
+        print(json.dumps(exporter_campus(), ensure_ascii=False, indent=1))
+        return 0
+    if argv[:1] == ["--campus"] and len(argv) <= 2:
+        reached = campus(float(argv[1]) if len(argv) == 2 else MINUTES_CAMPUS)
+        return 0 if reached in ("fini", "verdict") else 1
+    if len(argv) == 2 and argv[0] == "--classer" and argv[1] in (DEV, TENUE, GELES, INTEGRATION):
         classer(argv[1])
         return 0
     if argv == ["--mesurer"]:
@@ -677,7 +894,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"F1 B7 {main_['B7']} · N {main_['N']} · écart {main_['ecart']} {main_['ic95']}")
         print(f"objectif 0,95 : {result['objectif_095']} · verdict : {result['verdict']}")
         return 0
-    print("usage : --exporter | --essai | --latence | --classer dev_mixte|tenue | --mesurer")
+    print(
+        "usage : --exporter | --exporter-campus | --campus [minutes] | --essai | --latence | "
+        "--classer dev_mixte|tenue|geles_elements|integration | --mesurer"
+    )
     return 2
 
 
