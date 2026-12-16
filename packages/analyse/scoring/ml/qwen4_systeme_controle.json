@@ -1,0 +1,140 @@
+{
+ "regle": "REGLE_SYSTEME_FINAL",
+ "commit": "b31cf4e93b1f36b4695b297e98ed5954eb07e9c0",
+ "code_modifie_depuis": false,
+ "cartes_controle": 496,
+ "candidat_du_choix": "S3",
+ "ecart_au_S0": {
+  "a": 0.9344,
+  "b": 0.9168,
+  "ecart": 0.0176,
+  "ic95": [
+   0.0013,
+   0.0356
+  ]
+ },
+ "ecart_S1_au_S0": {
+  "a": 0.9168,
+  "b": 0.9168,
+  "ecart": -0.0,
+  "ic95": [
+   -0.0002,
+   0.0001
+  ]
+ },
+ "base": "V2",
+ "ecart_au_B7": {
+  "a": 0.9344,
+  "b": 0.8979,
+  "ecart": 0.0365,
+  "ic95": [
+   0.008,
+   0.0646
+  ]
+ },
+ "garde_fous": {
+  "mails_fr": {
+   "mails": 300,
+   "systeme": 0.9694,
+   "S0": 0.9681,
+   "ic95": [
+    -0.0073,
+    0.0096
+   ]
+  },
+  "mails_fr_doublement_juges": {
+   "mails": 74,
+   "systeme": 0.9933,
+   "S0": 0.9958,
+   "ic95": [
+    -0.0105,
+    0.0
+   ]
+  },
+  "parakweet": {
+   "phrases": 1594,
+   "systeme": 0.7792,
+   "S0": 0.7689,
+   "ic95": [
+    0.0002,
+    0.0193
+   ]
+  }
+ },
+ "garde_fous_S1": {
+  "mails_fr": {
+   "mails": 300,
+   "systeme": 0.9681,
+   "S0": 0.9681,
+   "ic95": [
+    0.0,
+    0.0
+   ]
+  },
+  "mails_fr_doublement_juges": {
+   "mails": 74,
+   "systeme": 0.9958,
+   "S0": 0.9958,
+   "ic95": [
+    0.0,
+    0.0
+   ]
+  },
+  "parakweet": {
+   "phrases": 1594,
+   "systeme": 0.7689,
+   "S0": 0.7689,
+   "ic95": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "systeme_final": "S3",
+ "mesures": {
+  "S0": {
+   "F1_7": 0.9168,
+   "F1_G3": 0.9326,
+   "F1_G2": 0.9663,
+   "par_source": {
+    "calendar": 1.0,
+    "file": 0.6841,
+    "mail": 0.9381,
+    "task": 1.0
+   }
+  },
+  "S1": {
+   "F1_7": 0.9168,
+   "F1_G3": 0.9324,
+   "F1_G2": 0.9669,
+   "par_source": {
+    "calendar": 1.0,
+    "file": 0.6841,
+    "mail": 0.9381,
+    "task": 1.0
+   }
+  },
+  "retenu": {
+   "F1_7": 0.9344,
+   "F1_G3": 0.9371,
+   "F1_G2": 0.9738,
+   "par_source": {
+    "calendar": 1.0,
+    "file": 0.8045,
+    "mail": 0.9515,
+    "task": 1.0
+   }
+  }
+ },
+ "affichage": {
+  "seuils": {
+   "t1": 0.74,
+   "t2": null
+  },
+  "verbes_affiches": 350,
+  "part_justes": 0.933,
+  "part_justes_ic95_bas": 0.8981,
+  "part_agir_avec_verbe_precis": 0.954,
+  "objectif_95": "non atteint"
+ }
+}
