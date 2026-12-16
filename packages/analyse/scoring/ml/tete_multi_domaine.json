@@ -492,5 +492,134 @@
    "cos_moyen": 1.0,
    "cos_min": 0.9996
   }
+ },
+ "regle_e5_action": {
+  "modele": "e5 gelé + fiche, une régression sur 7 actions, simulateur seul, réglage de N (rapport du levier 2), rien de réglé sur le dev",
+  "mesure": "F1 macro de l'action sur le dev, même calcul que N, une seule mesure",
+  "retenu": "borne basse de l'intervalle apparié de l'écart (e5 − N) au-dessus de 0",
+  "sinon": "non concluant, ou moins bon si la borne haute est sous 0",
+  "descriptif": "F1 sur les classes présentes dans la vérité, exactitude, origine, par classe",
+  "portee": "une piste, pas une livraison : e5 est ~10 fois plus lent sur processeur"
+ },
+ "e5_action": {
+  "exemples": 23390,
+  "reglage": {
+   "l2": 0.01,
+   "classes_pondérées": false
+  },
+  "dev_f1_action": {
+   "N": 0.4448,
+   "e5": 0.3998,
+   "ecart": -0.045,
+   "ic95": [
+    -0.1233,
+    0.0401
+   ]
+  },
+  "dev_f1_classes_presentes": {
+   "N": 0.5189,
+   "e5": 0.4664,
+   "ecart": -0.0525,
+   "ic95": [
+    -0.1451,
+    0.0415
+   ]
+  },
+  "dev_exactitude": {
+   "N": 0.5962,
+   "e5": 0.5865,
+   "ecart": -0.0096,
+   "ic95": [
+    -0.1058,
+    0.0865
+   ]
+  },
+  "dev_exactitude_par_origine": {
+   "claire": {
+    "N": 0.4412,
+    "e5": 0.6176
+   },
+   "david": {
+    "N": 0.6714,
+    "e5": 0.5714
+   }
+  },
+  "dev_par_classe": {
+   "N": {
+    "repondre": {
+     "f1": 0.6667,
+     "n": 21,
+     "predites": 15
+    },
+    "faire": {
+     "f1": 0.4762,
+     "n": 12,
+     "predites": 9
+    },
+    "decider": {
+     "f1": 0.0,
+     "n": 3,
+     "predites": 9
+    },
+    "preparer": {
+     "f1": 0.5556,
+     "n": 6,
+     "predites": 12
+    },
+    "relire": {
+     "f1": 0.0,
+     "n": 0,
+     "predites": 9
+    },
+    "informer": {
+     "f1": 0.6531,
+     "n": 31,
+     "predites": 18
+    },
+    "rien": {
+     "f1": 0.7619,
+     "n": 31,
+     "predites": 32
+    }
+   },
+   "e5": {
+    "repondre": {
+     "f1": 0.5789,
+     "n": 21,
+     "predites": 17
+    },
+    "faire": {
+     "f1": 0.5385,
+     "n": 12,
+     "predites": 14
+    },
+    "decider": {
+     "f1": 0.0,
+     "n": 3,
+     "predites": 5
+    },
+    "preparer": {
+     "f1": 0.3077,
+     "n": 6,
+     "predites": 7
+    },
+    "relire": {
+     "f1": 0.0,
+     "n": 0,
+     "predites": 4
+    },
+    "informer": {
+     "f1": 0.6545,
+     "n": 31,
+     "predites": 24
+    },
+    "rien": {
+     "f1": 0.7188,
+     "n": 31,
+     "predites": 33
+    }
+   }
+  },
+  "verdict": "non concluant"
  }
 }
