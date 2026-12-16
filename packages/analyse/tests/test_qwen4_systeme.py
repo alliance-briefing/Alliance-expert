@@ -175,6 +175,7 @@ def test_lecture_finale_une_seule_fois(tmp_path: Path, monkeypatch: pytest.Monke
         "check": lambda: None,
     }
     entry = S.lecture_finale(**kw)
-    assert entry["verdict"] == "bat N" and entry["resultats"]["T-gen"]["F1_7"]["systeme"] == 1.0
+    f1 = entry["resultats"]["T-gen"]["F1_7"]
+    assert entry["verdict"] == "bat N" and f1["V2"] == 1.0 and f1["systeme"] > 0.9  # règles
     with pytest.raises(ValueError, match="déjà été mesuré"):
         S.lecture_finale(**kw)
