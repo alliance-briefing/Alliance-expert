@@ -291,3 +291,33 @@ def test_une_panne_du_serveur_n_use_pas_la_relance(tmp_path: Path) -> None:
     assert last["ecrites"] == 1  # seule la carte en panne est encore envoyée
     with pytest.raises(ValueError, match="1 cartes à classer"):
         Q._answers(tmp_path / "serie_b7.jsonl", rows)
+
+
+def test_regrouper_somme_les_probabilites() -> None:
+    p = {"faire": 0.3, "repondre": 0.3, "informer": 0.4}
+    assert Q.regrouper(p, "informer", Q.PARTITIONS["G3"]) == "agir"
+    assert Q.regrouper(None, "rien", Q.PARTITIONS["G2"]) == "ne_pas_agir"
+    assert Q.regrouper(p, "?", Q.PARTITIONS["G3"]) is None
+
+
+def test_regroupements_dans_l_ordre(tmp_path: Path) -> None:
+    blocs = ("parakweet", "simulateur", "ancien_dev")
+    actions = ("faire", "informer", "rien", "decider") * 15
+    truth = [
+        {"task_id": f"t{i}", "bloc": blocs[i % 3], "source": "mail", "action": a}
+        for i, a in enumerate(actions)
+    ]
+    _ecrire(tmp_path / f"{Q.DEV}.jsonl", [{"task_id": t["task_id"], "card": {}} for t in truth])
+    _ecrire(tmp_path / f"{Q.DEV}_verite.jsonl", truth)
+    _ecrire(
+        tmp_path / f"{Q.DEV}_b7.jsonl",
+        [{"task_id": t["task_id"], "action": t["action"], "p_action": None} for t in truth],
+    )
+    rien = np.zeros((len(truth), 7))
+    rien[:, Q.C.ACTIONS.index("rien")] = 1.0
+    out = Q.mesurer_regroupements(tmp_path, tmp_path / "r.json", n_proba=lambda c: rien)
+    assert out["G3"]["verdict"] == "retenu" and out["G3"]["principale"]["B7"] == 1.0
+    assert out["G2"]["kappa"]["B7"] == 1.0 and out["G2"]["part_majoritaire"] == 0.5
+    assert set(out) == {"G3", "G2", "G5"}
+    assert Q.verdict_regroupement((-0.2, -0.1), {}) == "moins bon"
+    assert Q.verdict_regroupement((0.1, 0.2), {"a": (-0.3, -0.1)}) == "non concluant"

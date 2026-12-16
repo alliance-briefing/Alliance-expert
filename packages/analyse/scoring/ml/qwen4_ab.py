@@ -857,6 +857,144 @@ def mesurer(
     return result
 
 
+# --- regroupements (REGLE_REGROUPEMENTS) -----------------------------------------------------------
+
+AGIR = ("decider", "faire", "repondre", "preparer", "relire")
+PARTITIONS: dict[str, dict[str, tuple[str, ...]]] = {
+    "G3": {"agir": AGIR, "informer": ("informer",), "rien": ("rien",)},
+    "G2": {"agir": AGIR, "ne_pas_agir": ("informer", "rien")},
+    "G5": {
+        "decider": ("decider",),
+        "traiter": ("faire", "repondre"),
+        "preparer": ("preparer", "relire"),
+        "informer": ("informer",),
+        "rien": ("rien",),
+    },
+}
+REGROUPEMENTS_PATH = Path(__file__).with_name("qwen4_regroupements.json")
+
+
+def regrouper(p: dict | None, action: str | None, groups: dict[str, tuple[str, ...]]) -> str | None:
+    """Le groupe le plus probable (somme des probabilités de ses actions) ; sans probabilités,
+    1 sur l'action répondue ; sans réponse valide, None (compté faux)."""
+    if action not in C.ACTIONS:
+        return None
+    probs = p or {action: 1.0}
+    sums = {g: sum(probs.get(a, 0.0) for a in acts) for g, acts in groups.items()}
+    return max(sums, key=sums.get)
+
+
+def groupe_de(action: str, groups: dict[str, tuple[str, ...]]) -> str:
+    return next(g for g, acts in groups.items() if action in acts)
+
+
+def kappa(pred: np.ndarray, truth: np.ndarray, k: int) -> float:
+    """Kappa de Cohen ; une prédiction absente (code k) n'est jamais d'accord."""
+    n = len(truth)
+    po = float((pred == truth).mean())
+    pe = sum(float((pred == c).sum() * (truth == c).sum()) for c in range(k)) / n**2
+    return (po - pe) / (1 - pe) if pe < 1 else 0.0
+
+
+def verdict_regroupement(ecart: tuple[float, float], blocs: dict[str, tuple]) -> str:
+    if ecart[0] > 0 and all(high >= 0 for _, high in blocs.values()):
+        return "retenu"
+    return "moins bon" if ecart[1] < 0 else "non concluant"
+
+
+def comparer_regroupe(
+    truth: Sequence[dict],
+    qwen: Sequence[dict | None],
+    n_proba: np.ndarray,
+    groups: dict[str, tuple[str, ...]],
+) -> dict:
+    """B7 regroupé face à N regroupé (mêmes cartes, même calcul) sur le dev mixte."""
+    names = list(groups)
+    k = len(names)
+    y = codes([groupe_de(v["action"], groups) for v in truth], names)
+    q = codes(
+        [regrouper(p.get("p_action"), p["action"], groups) if p else None for p in qwen], names
+    )
+    n_dicts = [dict(zip(C.ACTIONS, row.tolist(), strict=True)) for row in n_proba]
+    nn = codes([regrouper(d, max(d, key=d.get), groups) for d in n_dicts], names)
+
+    def f1(pred: np.ndarray, t: np.ndarray) -> float:
+        return f1_present(pred, t, k)
+
+    def where(field: str, value: str) -> np.ndarray:
+        return np.flatnonzero([v[field] == value for v in truth])
+
+    blocs = {b: where("bloc", b) for b in BLOCS if any(v["bloc"] == b for v in truth)}
+    main = ic_stratifie(f1, q, nn, y, blocs)
+    per_bloc = {
+        b: {"cartes": len(ix)} | _paired(f1, q[ix], nn[ix], y[ix]) for b, ix in blocs.items()
+    }
+    sources = sorted({v["source"] for v in truth})
+    return {
+        "groupes": {g: list(a) for g, a in groups.items()},
+        "principale": main,
+        "par_bloc": per_bloc,
+        "par_source": {
+            s: {
+                "cartes": len(ix),
+                "B7": round(f1(q[ix], y[ix]), 4),
+                "N": round(f1(nn[ix], y[ix]), 4),
+            }
+            for s in sources
+            for ix in [where("source", s)]
+        },
+        "kappa": {"B7": round(kappa(q, y, k), 4), "N": round(kappa(nn, y, k), 4)},
+        "exactitude": {
+            "B7": round(float((q == y).mean()), 4),
+            "N": round(float((nn == y).mean()), 4),
+        },
+        "part_majoritaire": round(float(np.bincount(y, minlength=k).max() / len(y)), 4),
+        "objectif_095": (
+            "démontré"
+            if main["ic95_B7"][0] >= OBJECTIF
+            else "atteint"
+            if main["B7"] >= OBJECTIF
+            else "non atteint"
+        ),
+        "verdict": verdict_regroupement(
+            tuple(main["ic95"]), {b: tuple(v["ic95"]) for b, v in per_bloc.items()}
+        ),
+    }
+
+
+def mesurer_regroupements(
+    out: Path = QWEN_DIR,
+    report_path: Path = REGROUPEMENTS_PATH,
+    n_proba: Callable[[list[dict]], np.ndarray] | None = None,
+) -> dict:
+    """La mesure de REGLE_REGROUPEMENTS : G3, puis G2, puis G5 ; un regroupement n'a de verdict
+    que si le précédent est retenu, sinon il est seulement décrit."""
+    rows, truth = _read_jsonl(out / f"{DEV}.jsonl"), _read_jsonl(out / f"{DEV}_verite.jsonl")
+    qwen = _answers(out / f"{DEV}_b7.jsonl", rows)
+    if n_proba is None:
+        reference = C.Reference.load(C.CANDIDATE_PATH)
+        embedder = FastEmbedder(reference.embedder_name)
+        cache = VectorCache(cache_path(embedder))
+
+        def n_proba(cards: list[dict]) -> np.ndarray:
+            X = C.design(cards, embedder, reference.fiche, cache, reference.texte)
+            return reference.models["action"].proba(X)
+
+    proba = n_proba([r["card"] for r in rows])
+    results, open_ = {}, True
+    for name, groups in PARTITIONS.items():
+        result = comparer_regroupe(truth, qwen, proba, groups)
+        if not open_:
+            result["verdict"] = "décrit seulement (le regroupement précédent n'est pas retenu)"
+        open_ = open_ and result["verdict"] == "retenu"
+        results[name] = result
+    report = {"regle": "REGLE_REGROUPEMENTS", **_commit(), "regroupements": results}
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
+    )
+    return results
+
+
 TACHE_GELES = "M6, Qwen4 B7"  # une seule lecture par fichier de modèle, quelle que soit la consigne
 
 
@@ -1008,6 +1146,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if argv == ["--exporter-campus"]:
         print(json.dumps(exporter_campus(), ensure_ascii=False, indent=1))
         return 0
+    if argv == ["--regroupements"]:
+        for name, r in mesurer_regroupements().items():
+            m = r["principale"]
+            print(
+                f"{name} : B7 {m['B7']} · N {m['N']} · écart {m['ecart']} {m['ic95']} · {r['verdict']}"
+            )
+        return 0
     if argv == ["--lire-geles"]:
         print(json.dumps(lire_geles(), ensure_ascii=False, indent=1))
         return 0
@@ -1025,7 +1170,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     print(
         "usage : --exporter | --exporter-campus | --campus [minutes] | --essai | --latence | "
-        "--classer dev_mixte|tenue|geles_elements|integration | --mesurer | --lire-geles"
+        "--classer dev_mixte|tenue|geles_elements|integration | --mesurer | --regroupements | --lire-geles"
     )
     return 2
 
