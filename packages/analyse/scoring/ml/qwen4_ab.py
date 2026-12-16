@@ -123,6 +123,36 @@ REGLE_QWEN4 = {
 }
 
 
+# Règle des regroupements, validée par Théo le 16/12 et commitée avant toute mesure regroupée.
+REGLE_REGROUPEMENTS = {
+    "question": "regroupé selon ce que le manager fait de l'élément, B7 bat-il N regroupé ?",
+    "bras": "B7 et N de REGLE_QWEN4, inchangés ; mêmes réponses, aucune requête nouvelle",
+    "partitions": {
+        "G3": "agir (decider, faire, repondre, preparer, relire) / informer / rien",
+        "G2": "agir / ne pas agir (informer, rien)",
+        "G5": "decider / traiter (faire, repondre) / preparer (preparer, relire) / informer / rien",
+    },
+    "calcul": "somme des probabilités des actions du groupe, puis groupe le plus probable ; "
+    "sans probabilités, 1 sur l'action répondue ; sans réponse, faux",
+    "mesure": "moyenne des F1 macro des trois blocs du dev mixte (f1_present) ; écart "
+    "B7 − N, intervalle apparié à 95 %, 1 000 tirages, graine 0 (ic_stratifie)",
+    "retenu": "borne basse de l'écart au-dessus de 0 et aucun bloc dont l'écart a sa borne "
+    "haute sous 0",
+    "sinon": "moins bon si la borne haute de l'écart est sous 0 ; non concluant sinon",
+    "ordre": "G3, puis G2, puis G5 ; un regroupement n'a de verdict que si le précédent est "
+    "retenu, sinon il est seulement décrit",
+    "rapporte": "kappa, exactitude, part de la classe majoritaire, résultats par bloc et par "
+    "source ; objectif 0,95 « atteint » ou « démontré » (borne basse), hors verdict",
+    "auc_tenue": "pas de nouvelle mesure : P(agir) est la P(demande) de REGLE_QWEN4",
+    "lecture_gelee": "T-gen et T-démo une seule fois, dans la même séance que B7 et le "
+    "système final, au journal",
+    "interdit": "ajouter ou changer une partition après lecture ; présenter la hausse de "
+    "7 classes à un regroupement comme un progrès du modèle",
+    "aveugle": "partiel : la matrice de confusion en 7 classes est publiée ; les scores "
+    "regroupés n'ont pas été calculés avant ce commit",
+}
+
+
 def verdict_qwen4(
     ecart: tuple[float, float],
     blocs: dict[str, tuple[float, float]],
