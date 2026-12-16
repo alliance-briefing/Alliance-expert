@@ -168,6 +168,9 @@ from packages.analyse.scoring.ml import qwen_classer as Q
 
 SERIES = {"V1": "consigne_v1", "V2": "consigne_v2", "R_essai": "consigne_r_essai"}
 SERIES |= {"R": "consigne_r", "A": "consigne_alerte"}
+# V2 retenue : ses réponses sur le reste du choix, puis sur le contrôle (envoyé, jamais lu
+# avant la lecture unique), pour recalculer S1 à S4 sur V2 (REGLE_CONSIGNE, « ensuite »).
+SERIES |= {"V2_choix": "consigne_v2_choix", "V2_controle": "consigne_v2_controle"}
 TAILLE_V = 600
 TAILLE_R_ESSAI = 20
 SEUIL_R = 0.813
@@ -210,6 +213,22 @@ def _tirage_strates(rows: list[dict], truth: dict, n: int, seed: str) -> list[di
         pool = sorted(by[s], key=lambda r: r["task_id"])
         out += rng.sample(pool, base[s])
     return sorted(out, key=lambda r: r["task_id"])
+
+
+def exporter_v2(out: Path = AB.QWEN_DIR) -> dict:
+    """Le reste du choix (hors des 600 de V1 et V2) et le contrôle, pour V2."""
+    rows, truth = _choix(out)
+    done = {r["task_id"] for r in AB._read_jsonl(out / f"{SERIES['V2']}.jsonl")}
+    every = AB._read_jsonl(out / f"{AB.REGLAGE}.jsonl")
+    series = {
+        "V2_choix": [r for r in rows if r["task_id"] not in done],
+        "V2_controle": [r for r in every if truth[r["task_id"]].get("partie") == "controle"],
+    }
+    for key, data in series.items():
+        path = out / f"{SERIES[key]}.jsonl"
+        if not path.exists():
+            path.write_text(AB._jsonl(data), encoding="utf-8", newline="\n")
+    return {k: len(v) for k, v in series.items()}
 
 
 def exporter(out: Path = AB.QWEN_DIR) -> dict:
@@ -382,8 +401,8 @@ def classer_alerte(row: dict, args: argparse.Namespace, system: str) -> dict:
 def passer(cle: str, out: Path = AB.QWEN_DIR, **kwargs) -> dict:
     """Une passe d'un essai, reprise possible comme --classer ; sortie à part."""
     name = SERIES[cle]
-    if cle in ("V1", "V2"):
-        return AB.classer(name, out=out, system=systeme(cle), **kwargs)
+    if cle in ("V1", "V2", "V2_choix", "V2_controle"):
+        return AB.classer(name, out=out, system=systeme(cle[:2]), **kwargs)
     if cle == "A":
         return AB.classer(name, out=out, system=systeme("A"), classify=classer_alerte, **kwargs)
     b7 = {
@@ -458,6 +477,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv == ["--exporter"]:
         print(json.dumps(exporter(), ensure_ascii=False))
+        return 0
+    if argv == ["--exporter-v2"]:
+        print(json.dumps(exporter_v2(), ensure_ascii=False))
         return 0
     if argv == ["--mesurer-v"]:
         r = mesurer_v()
