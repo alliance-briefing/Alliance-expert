@@ -148,3 +148,261 @@ def verifier() -> None:
     for name, text in TEXTES.items():
         if _sha(text) != EMPREINTES[name]:
             raise ValueError(f"le texte {name} a changé depuis son gel")
+
+
+# --- séries et passes ------------------------------------------------------------------------
+
+import argparse
+import json
+import math
+import random
+import re
+import sys
+import time
+import urllib.request
+from collections.abc import Sequence
+from pathlib import Path
+
+from packages.analyse.scoring.ml import qwen4_ab as AB
+from packages.analyse.scoring.ml import qwen_classer as Q
+
+SERIES = {"V1": "consigne_v1", "V2": "consigne_v2", "R_essai": "consigne_r_essai"}
+SERIES |= {"R": "consigne_r", "A": "consigne_alerte"}
+TAILLE_V = 600
+TAILLE_R_ESSAI = 20
+SEUIL_R = 0.813
+MAILS_SANS_ALERTE = 300
+FORMAT = "## Format de réponse"
+LIGNE = re.compile(r"^\s*([1-7])\s+([UNS])\s+([A-])\s*$")
+
+
+def systeme(variante: str) -> str:
+    """La consigne d'une variante : B7, avec le bloc inséré avant « ## Format de réponse »."""
+    verifier()
+    if variante == "A":
+        return ALERTE
+    base = AB.consigne()
+    blocs = {"V1": [V1], "V2": [V1, V2], "R": [R]}[variante]
+    head, tail = base.split(FORMAT, 1)
+    return head + "\n\n".join(blocs) + "\n\n" + FORMAT + tail
+
+
+def _choix(out: Path) -> tuple[list[dict], dict[str, dict]]:
+    truth = {t["task_id"]: t for t in AB._read_jsonl(out / f"{AB.REGLAGE}_verite.jsonl")}
+    rows = [r for r in AB._read_jsonl(out / f"{AB.REGLAGE}.jsonl")]
+    return [r for r in rows if truth[r["task_id"]].get("partie") == "choix"], truth
+
+
+def _tirage_strates(rows: list[dict], truth: dict, n: int, seed: str) -> list[dict]:
+    """n cartes réparties dans chaque strate à proportion (plus grands restes), graine fixe."""
+    by: dict[str, list[dict]] = {}
+    for r in rows:
+        by.setdefault(truth[r["task_id"]]["strate"], []).append(r)
+    total = len(rows)
+    quotas = {s: n * len(v) / total for s, v in by.items()}
+    base = {s: int(q) for s, q in quotas.items()}
+    rest = n - sum(base.values())
+    for s in sorted(quotas, key=lambda s: (-(quotas[s] - base[s]), s))[:rest]:
+        base[s] += 1
+    rng = random.Random(seed)
+    out = []
+    for s in sorted(by):
+        pool = sorted(by[s], key=lambda r: r["task_id"])
+        out += rng.sample(pool, base[s])
+    return sorted(out, key=lambda r: r["task_id"])
+
+
+def exporter(out: Path = AB.QWEN_DIR) -> dict:
+    """Écrit les séries des essais (noms nouveaux, jamais une série de B7)."""
+    rows, truth = _choix(out)
+    b7 = {
+        a["task_id"]: a for a in AB._read_jsonl(out / f"{AB.REGLAGE}_b7.jsonl") if "erreur" not in a
+    }
+    v = _tirage_strates(rows, truth, TAILLE_V, "qwen4:consigne:v:0")
+    doute = [
+        r for r in rows if max((b7[r["task_id"]].get("p_action") or {"x": 1.0}).values()) < SEUIL_R
+    ]
+    essai = sorted(
+        random.Random("qwen4:consigne:r:0").sample(doute, TAILLE_R_ESSAI),
+        key=lambda r: r["task_id"],
+    )
+    reste = [r for r in doute if r not in essai]
+    alertes = [r for r in rows if truth[r["task_id"]]["alerte"] == "oui"]
+    mails = [
+        r
+        for r in rows
+        if truth[r["task_id"]]["alerte"] == "non" and truth[r["task_id"]]["source"] == "mail"
+    ]
+    urgents = [r for r in mails if truth[r["task_id"]]["urgence"] == "urgent"]
+    autres = sorted((r for r in mails if r not in urgents), key=lambda r: r["task_id"])
+    tires = random.Random("qwen4:consigne:a:0").sample(autres, MAILS_SANS_ALERTE - len(urgents))
+    a = sorted(alertes + urgents + tires, key=lambda r: r["task_id"])
+    series = {"V1": v, "V2": v, "R_essai": essai, "R": reste, "A": a}
+    for key, data in series.items():
+        name = SERIES[key]
+        path, text = out / f"{name}.jsonl", AB._jsonl(data)
+        if (
+            path.exists()
+            and path.read_text(encoding="utf-8") != text
+            and (out / f"{name}_b7.jsonl").exists()
+        ):
+            raise ValueError(f"{path.name} a changé alors que des réponses existent")
+        path.write_text(text, encoding="utf-8", newline="\n")
+    return {k: len(v_) for k, v_ in series.items()} | {
+        "A_alertes": len(alertes),
+        "A_urgents": len(urgents),
+        "R_total_sous_seuil": len(doute),
+    }
+
+
+def _post(args: argparse.Namespace, body: dict, timeout: int = 600) -> dict:
+    req = urllib.request.Request(
+        args.url.rstrip("/") + "/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {args.cle}"},
+    )
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.load(r)
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(5)
+    raise AssertionError
+
+
+def _messages(row: dict, system: str) -> list[dict]:
+    user = (row.get("context", "") + "\n\n" + Q.card_text(row["card"])).strip()
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def classer_reflexion(b7: dict[str, dict]):
+    """Client de R : réflexion, sans grammaire, 1 500 jetons, dernière ligne lue ; illisible :
+    la réponse de B7 reste (« lisible » à faux)."""
+
+    def classify(row: dict, args: argparse.Namespace, system: str) -> dict:
+        start = time.time()
+        try:
+            out = _post(
+                args,
+                {
+                    "model": "qwen4",
+                    "messages": _messages(row, system),
+                    "temperature": 0,
+                    "max_tokens": 1500,
+                    "logprobs": True,
+                    "top_logprobs": 20,
+                    "chat_template_kwargs": {"enable_thinking": True},
+                },
+            )
+        except Exception as e:  # noqa: BLE001
+            return {"task_id": row["task_id"], "erreur": str(e)}
+        choice = out["choices"][0]
+        content = choice["message"].get("content") or ""
+        lines = [x for x in content.strip().splitlines() if x.strip()]
+        match = LIGNE.match(lines[-1]) if lines else None
+        base = b7[row["task_id"]]
+        answer = {
+            "task_id": row["task_id"],
+            "bras": "R",
+            "brut": content[-400:],
+            "latence_s": round(time.time() - start, 3),
+            "jetons_produits": out.get("usage", {}).get("completion_tokens"),
+            "jetons_prompt": out.get("usage", {}).get("prompt_tokens"),
+        }
+        if not match:
+            return answer | {
+                "lisible": False,
+                "action": base["action"],
+                "p_action": base.get("p_action"),
+            }
+        symbol, urg, alert = match.groups()
+        p = None
+        toks = (choice.get("logprobs") or {}).get("content") or []
+        for t in reversed(toks):
+            if t["token"].strip() == symbol:
+                top = {x["token"].strip(): x["logprob"] for x in t.get("top_logprobs", [])}
+                raw = {s: math.exp(top[s]) if s in top else 1e-6 for s in Q.JEUX["7"]}
+                total = sum(raw.values())
+                p = {Q.JEUX["7"][s]: round(v / total, 6) for s, v in raw.items()}
+                break
+        return answer | {
+            "lisible": True,
+            "action": Q.JEUX["7"][symbol],
+            "p_action": p,
+            "urgence": Q.URGENCES[urg],
+            "alerte": "oui" if alert == "A" else "non",
+        }
+
+    return classify
+
+
+def classer_alerte(row: dict, args: argparse.Namespace, system: str) -> dict:
+    """Client de A : grammaire O ou N, P(O) au premier jeton. « action » vaut « rien » pour que
+    la passe compte la réponse comme valide (la question n'a pas d'action)."""
+    start = time.time()
+    try:
+        out = _post(
+            args,
+            {
+                "model": "qwen4",
+                "messages": _messages(row, system),
+                "temperature": 0,
+                "max_tokens": 2,
+                "logprobs": True,
+                "top_logprobs": 20,
+                "grammar": "root ::= [ON]",
+                "chat_template_kwargs": {"enable_thinking": False},
+            },
+            timeout=300,
+        )
+    except Exception as e:  # noqa: BLE001
+        return {"task_id": row["task_id"], "erreur": str(e)}
+    choice = out["choices"][0]
+    said = (choice["message"].get("content") or "").strip()[:1]
+    toks = (choice.get("logprobs") or {}).get("content") or []
+    p_o = None
+    if toks:
+        top = {x["token"].strip(): x["logprob"] for x in toks[0].get("top_logprobs", [])}
+        o, n = (math.exp(top[s]) if s in top else 1e-6 for s in ("O", "N"))
+        p_o = round(o / (o + n), 6)
+    if said not in ("O", "N"):
+        return {"task_id": row["task_id"], "action": "?", "brut": said}
+    return {
+        "task_id": row["task_id"],
+        "bras": "A",
+        "action": "rien",
+        "alerte_qwen": said,
+        "p_alerte": p_o,
+        "latence_s": round(time.time() - start, 3),
+    }
+
+
+def passer(cle: str, out: Path = AB.QWEN_DIR, **kwargs) -> dict:
+    """Une passe d'un essai, reprise possible comme --classer ; sortie à part."""
+    name = SERIES[cle]
+    if cle in ("V1", "V2"):
+        return AB.classer(name, out=out, system=systeme(cle), **kwargs)
+    if cle == "A":
+        return AB.classer(name, out=out, system=systeme("A"), classify=classer_alerte, **kwargs)
+    b7 = {
+        a["task_id"]: a for a in AB._read_jsonl(out / f"{AB.REGLAGE}_b7.jsonl") if "erreur" not in a
+    }
+    return AB.classer(name, out=out, system=systeme("R"), classify=classer_reflexion(b7), **kwargs)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv == ["--exporter"]:
+        print(json.dumps(exporter(), ensure_ascii=False))
+        return 0
+    if len(argv) == 2 and argv[0] == "--classer" and argv[1] in SERIES:
+        passer(argv[1], parallele=4 if argv[1].startswith("R") else AB.PARALLELE)
+        return 0
+    print("usage : --exporter | --classer V1|V2|R_essai|R|A")
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
