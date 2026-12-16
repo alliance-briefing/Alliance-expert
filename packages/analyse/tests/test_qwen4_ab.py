@@ -227,3 +227,52 @@ def test_le_campus_s_arrete_a_l_heure_et_sur_un_essai_rate(
     assert Q.campus(5, test=lambda **_: [{"action": "?"}], **quiet) == "essai"
     assert Q.campus(0, test=_essai, measure=_mesure("retenu"), **quiet) == Q.DEV
     assert len(_lignes(tmp_path / "latence_b7.jsonl")) == 1  # une réponse, puis l'heure
+
+
+def _geles(tmp_path: Path, verdict: str, juste: bool) -> dict:
+    rows = Q.geles_rows()
+    _ecrire(tmp_path / f"{Q.GELES}.jsonl", rows)
+    truth = {}
+    for label, name in Q.C.FROZEN_SETS.items():
+        y = Q.C.series_truth(name, Q.C.SERIES)[2]["action"]
+        ids = [r["task_id"] for r in rows if r["task_id"].startswith(f"{label}:")]
+        truth |= {i: Q.C.TARGETS["action"][c] for i, c in zip(ids, y.tolist(), strict=True)}
+    passes = (1,) if juste else (1, 2)  # sans réponse : faux seulement après la relance
+    answers = [
+        {"task_id": i, "action": a if juste else "?", "passe": n}
+        for n in passes
+        for i, a in truth.items()
+    ]
+    _ecrire(tmp_path / f"{Q.GELES}_b7.jsonl", answers)
+    (tmp_path / "rapport.json").write_text(json.dumps({"verdict": verdict}), encoding="utf-8")
+    return {
+        "out": tmp_path,
+        "report_path": tmp_path / "rapport.json",
+        "journal": tmp_path / "journal.jsonl",
+        "n_action": lambda cards: np.zeros(len(cards), int),
+        "commit": lambda: {"commit": "abc", "code_modifie_depuis": False},
+        "check": lambda: None,
+    }
+
+
+def _ecrire(path: Path, rows: list[dict]) -> None:
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def test_lecture_gelee_seulement_si_retenu_et_une_seule_fois(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="ne permet pas"):
+        Q.lire_geles(**_geles(tmp_path, "non concluant", True))
+    kw = _geles(tmp_path, "retenu", True)
+    results = Q.lire_geles(**kw)
+    assert set(results) == {"T-gen", "T-démo"}
+    assert results["T-gen"]["elements"] == 150 and results["T-démo"]["elements"] == 60
+    assert results["T-gen"]["B7"] == 1.0 and results["T-gen"]["ecart"] > 0
+    entry = json.loads(kw["journal"].read_text(encoding="utf-8"))
+    assert entry["tache"] == Q.TACHE_GELES and entry["modele_sha256"] == Q.QWEN_MODELE_SHA256
+    with pytest.raises(ValueError, match="déjà été mesuré"):
+        Q.lire_geles(**kw)
+
+
+def test_lecture_gelee_sans_reponse_compte_faux(tmp_path: Path) -> None:
+    results = Q.lire_geles(**_geles(tmp_path, "retenu", False))
+    assert results["T-démo"]["B7"] == 0.0 and results["T-démo"]["sans_reponse"] == 60

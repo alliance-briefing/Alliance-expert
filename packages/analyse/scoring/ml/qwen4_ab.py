@@ -45,6 +45,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -811,6 +812,86 @@ def mesurer(
     return result
 
 
+TACHE_GELES = "M6, Qwen4 B7"  # une seule lecture par fichier de modèle, quelle que soit la consigne
+
+
+def lire_geles(
+    out: Path = QWEN_DIR,
+    report_path: Path = REPORT_PATH,
+    journal: Path = C.JOURNAL,
+    n_action: Callable[[list[dict]], np.ndarray] | None = None,
+    commit: Callable[[], dict] = lambda: _commit(),
+    check: Callable[[], None] = lambda: C.check_frozen(C.SERIES, C.FREEZES),
+) -> dict:
+    """La lecture unique de T-gen et T-démo par B7 (règle : seulement si B7 est retenu), face à
+    N sur les mêmes cartes, au journal des jeux gelés ; elle ne change pas le verdict.
+
+    Métrique principale de la règle (F1 sur les classes présentes, sans réponse = faux) et écart
+    apparié B7 − N à 95 % ; les chiffres publiés de N (F1 macro du journal) restent ceux du gel."""
+    from packages.analyse.scoring.ml import prioriser
+
+    verdict = json.loads(report_path.read_text(encoding="utf-8"))["verdict"]
+    if verdict != "retenu":
+        raise ValueError(f"verdict « {verdict} » : la règle ne permet pas de lire les jeux gelés")
+    check()
+    prioriser._refuse_reading(journal, QWEN_MODELE_SHA256, TACHE_GELES)
+    rows = _read_jsonl(out / f"{GELES}.jsonl")
+    answers = dict(zip([r["task_id"] for r in rows], _answers(out / f"{GELES}_b7.jsonl", rows)))
+    if n_action is None:
+        reference = C.Reference.load(C.CANDIDATE_PATH)
+        embedder = FastEmbedder(reference.embedder_name)
+
+        def n_action(cards: list[dict]) -> np.ndarray:
+            X = C.design(cards, embedder, reference.fiche, texte=reference.texte)
+            return C._predictions(reference, X)["action"]
+
+    classes, k = C.TARGETS["action"], len(C.TARGETS["action"])
+
+    def score(pred: np.ndarray, y: np.ndarray) -> float:
+        return f1_present(pred, y, k)
+
+    results = {}
+    for label, name in C.FROZEN_SETS.items():
+        _, sources, truth = C.series_truth(name, C.SERIES)
+        mine = [r for r in rows if r["task_id"].startswith(f"{label}:")]
+        y = truth["action"]
+        if len(mine) != len(y):
+            raise ValueError(f"{label} : {len(mine)} réponses pour {len(y)} éléments jugés")
+        b7 = codes([(answers[r["task_id"]] or {}).get("action") for r in mine], classes)
+        n = n_action([r["card"] for r in mine])
+        low, high = C.paired_diff_ci(score, b7, n, y)
+        results[label] = {
+            "serie": name,
+            "elements": len(y),
+            "B7": round(score(b7, y), 4),
+            "N": round(score(n, y), 4),
+            "ecart": round(score(b7, y) - score(n, y), 4),
+            "ic95": [round(low, 4), round(high, 4)],
+            "par_source": {
+                s: {"B7": round(score(b7[m], y[m]), 4), "N": round(score(n[m], y[m]), 4)}
+                for s in sorted(set(sources))
+                for m in [np.array([x == s for x in sources])]
+            },
+            "sans_reponse": int(sum(answers[r["task_id"]] is None for r in mine)),
+        }
+    entry = {
+        "date": datetime.now(UTC).isoformat(timespec="seconds"),
+        "tache": TACHE_GELES,
+        **commit(),
+        "modele": QWEN_MODELE,
+        "modele_sha256": QWEN_MODELE_SHA256,
+        "consigne_sha256": CONSIGNE_SHA256,
+        "client_sha256": QWEN_CLASSER_SHA256,
+        "reponses_sha256": C._sha(out / f"{GELES}_b7.jsonl"),
+        "regle": "REGLE_QWEN4 (lecture_gelee)",
+        "metrique": "F1 sur les classes présentes (sans réponse = faux), écart apparié B7 − N",
+        "resultats": results,
+    }
+    with journal.open("a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return results
+
+
 MINUTES_CAMPUS = 50  # une heure sur place, moins l'installation et une marge
 
 
@@ -882,6 +963,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if argv == ["--exporter-campus"]:
         print(json.dumps(exporter_campus(), ensure_ascii=False, indent=1))
         return 0
+    if argv == ["--lire-geles"]:
+        print(json.dumps(lire_geles(), ensure_ascii=False, indent=1))
+        return 0
     if argv[:1] == ["--campus"] and len(argv) <= 2:
         reached = campus(float(argv[1]) if len(argv) == 2 else MINUTES_CAMPUS)
         return 0 if reached in ("fini", "verdict") else 1
@@ -896,7 +980,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     print(
         "usage : --exporter | --exporter-campus | --campus [minutes] | --essai | --latence | "
-        "--classer dev_mixte|tenue|geles_elements|integration | --mesurer"
+        "--classer dev_mixte|tenue|geles_elements|integration | --mesurer | --lire-geles"
     )
     return 2
 
