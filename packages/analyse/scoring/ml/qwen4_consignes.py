@@ -171,6 +171,8 @@ SERIES |= {"R": "consigne_r", "A": "consigne_alerte"}
 # V2 retenue : ses réponses sur le reste du choix, puis sur le contrôle (envoyé, jamais lu
 # avant la lecture unique), pour recalculer S1 à S4 sur V2 (REGLE_CONSIGNE, « ensuite »).
 SERIES |= {"V2_choix": "consigne_v2_choix", "V2_controle": "consigne_v2_controle"}
+# T-gen et T-démo avec V2 : envoyés, jamais lus avant la lecture finale unique.
+SERIES |= {"V2_geles": "consigne_v2_geles"}
 TAILLE_V = 600
 TAILLE_R_ESSAI = 20
 SEUIL_R = 0.813
@@ -223,6 +225,7 @@ def exporter_v2(out: Path = AB.QWEN_DIR) -> dict:
     series = {
         "V2_choix": [r for r in rows if r["task_id"] not in done],
         "V2_controle": [r for r in every if truth[r["task_id"]].get("partie") == "controle"],
+        "V2_geles": AB._read_jsonl(out / f"{AB.GELES}.jsonl"),
     }
     for key, data in series.items():
         path = out / f"{SERIES[key]}.jsonl"
@@ -401,7 +404,7 @@ def classer_alerte(row: dict, args: argparse.Namespace, system: str) -> dict:
 def passer(cle: str, out: Path = AB.QWEN_DIR, **kwargs) -> dict:
     """Une passe d'un essai, reprise possible comme --classer ; sortie à part."""
     name = SERIES[cle]
-    if cle in ("V1", "V2", "V2_choix", "V2_controle"):
+    if cle in ("V1", "V2", "V2_choix", "V2_controle", "V2_geles"):
         return AB.classer(name, out=out, system=systeme(cle[:2]), **kwargs)
     if cle == "A":
         return AB.classer(name, out=out, system=systeme("A"), classify=classer_alerte, **kwargs)
