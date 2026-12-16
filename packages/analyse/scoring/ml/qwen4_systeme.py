@@ -131,15 +131,18 @@ def n_hors_pli(cards: Sequence[dict], metiers: Sequence[str], log: Callable = pr
     )
     Xc = C.design(list(cards), embedder, variant["fiche"], cache, variant["texte"])
     out = np.zeros((len(cards), K))
-    groups: dict[tuple[str, str], list[int]] = {}
+    # Un apprentissage par métier, et un pour ses fichiers sans aucun des premiers mots de ses
+    # fichiers (plus strict que la règle, qui ne retire que le mot de chaque carte : même
+    # garantie, 24 apprentissages au lieu d'environ 250, pour tenir le temps du 16/12).
+    groups: dict[tuple[str, bool], list[int]] = {}
     for i, (c, m) in enumerate(zip(cards, metiers, strict=True)):
-        word = _first_word(c["title"]) if c["source"] == "file" else ""
-        groups.setdefault((m, word), []).append(i)
-    for (m, word), idx in sorted(groups.items()):
+        groups.setdefault((m, c["source"] == "file"), []).append(i)
+    for (m, is_file), idx in sorted(groups.items()):
         keep = ex_metier != m
-        if word:
-            keep &= ex_word != word
-        log(f"N hors pli : {m}{' / ' + word if word else ''} ({len(idx)} cartes)")
+        if is_file:
+            words = {_first_word(cards[i]["title"]) for i in idx}
+            keep &= ~np.isin(ex_word, sorted(words))
+        log(f"N hors pli : {m}{' (fichiers)' if is_file else ''} ({len(idx)} cartes)")
         model = C.fit_softmax(X[keep], y[keep], K, config)
         out[idx] = model.proba(Xc[idx])
     return np.clip(out, EPS, None)
