@@ -461,11 +461,17 @@ def _softmax(z: np.ndarray) -> np.ndarray:
 
 
 def fit_softmax(
-    X: np.ndarray, y: np.ndarray, k: int, config: Config, steps: int = STEPS
+    X: np.ndarray,
+    y: np.ndarray,
+    k: int,
+    config: Config,
+    steps: int = STEPS,
+    sample_weight: np.ndarray | None = None,
 ) -> Softmax:
     """Entropie croisée (pondérée si `balanced` : chaque classe pèse autant au total) + L2 sur
     W, par descente de gradient accélérée (Nesterov) depuis zéro, à pas fixe 1/L (L : borne
-    de la courbure). Convexe et sans tirage : mêmes données, mêmes poids."""
+    de la courbure). Convexe et sans tirage : mêmes données, mêmes poids. `sample_weight`
+    multiplie en plus le poids de chaque exemple (par exemple, chaque domaine pèse autant)."""
     X = np.asarray(X, dtype=np.float64)
     mean, scale = X.mean(axis=0), X.std(axis=0) + 1e-6
     Z = np.hstack([(X - mean) / scale, np.ones((len(X), 1))])
@@ -475,6 +481,8 @@ def fit_softmax(
         weight = len(y) / (k * np.maximum(counts, 1.0))[y]
     else:
         weight = np.ones(len(y))
+    if sample_weight is not None:
+        weight = weight * np.asarray(sample_weight, dtype=np.float64)
     weight = weight / weight.mean()
     reg = np.r_[np.full(Z.shape[1] - 1, config.l2), 0.0][:, None]  # pas de L2 sur le biais
     curvature = np.linalg.eigvalsh((Z * weight[:, None]).T @ Z / len(Z))[-1]
