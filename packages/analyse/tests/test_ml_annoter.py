@@ -348,12 +348,15 @@ def test_create_trial_writes_a_blind_series(tmp_path):
 
 def test_main_commands(monkeypatch, capsys):
     monkeypatch.setattr(annoter, "create_trial", lambda: Path("essai.jsonl"))
-    monkeypatch.setattr(annoter, "agreement_report", lambda series: f"rapport {series}")
+    monkeypatch.setattr(
+        annoter, "agreement_report", lambda series, folder: f"rapport {series} {folder.name}"
+    )
     assert annoter.main(["--creer-essai"]) == 0
     assert annoter.main(["--accord", "essai"]) == 0
+    assert annoter.main(["--accord", "essai", "--dossier", "ailleurs"]) == 0
     assert annoter.main([]) == 2
     out = capsys.readouterr().out
-    assert "essai.jsonl" in out and "rapport essai" in out
+    assert "essai.jsonl" in out and "rapport essai series" in out and "essai ailleurs" in out
 
 
 # --- « Cité dans » : les liens d'un fichier ----------------------------------------------
