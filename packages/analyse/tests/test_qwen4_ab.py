@@ -1,7 +1,14 @@
-"""Règle de l'A/B Qwen4 contre N, figée avant la mesure."""
+"""A/B Qwen4 contre N : règle figée avant la mesure, passe sur le serveur, mesure (sans serveur)."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
 
 from packages.analyse.scoring.ml import qwen4_ab as Q
 
+ACTIONS = Q.C.ACTIONS
 SANS_PERTE = {"parakweet": (0.01, 0.2), "simulateur": (-0.05, 0.1), "ancien_dev": (-0.1, 0.05)}
 
 
@@ -25,3 +32,132 @@ def test_regle_figee_avant_la_mesure() -> None:
     assert set(Q.REGLE_QWEN4["dev"]) == set(Q.BLOCS)
     assert Q.REGLE_QWEN4["aveugle"] is True
     assert all(len(h) == 64 for h in (Q.QWEN_CLASSER_SHA256, Q.CONSIGNE_SHA256))
+
+
+def test_une_carte_sans_reponse_compte_comme_fausse() -> None:
+    assert Q.codes(["faire", None, "inconnu"], ACTIONS).tolist() == [1, 7, 7]
+    truth = np.array([0, 0, 1, 1])
+    assert Q.f1_present(truth.copy(), truth, 7) == 1.0
+    assert Q.f1_present(np.array([0, 7, 1, 1]), truth, 7) == pytest.approx((2 / 3 + 1) / 2)
+    # une classe prédite mais absente de la vérité n'ajoute pas de zéro
+    assert Q.f1_present(np.array([0, 0, 1, 4]), truth, 7) == pytest.approx((1 + 2 / 3) / 2)
+
+
+def test_p_demande_de_qwen() -> None:
+    probs = dict.fromkeys(ACTIONS, 0.0) | {"faire": 0.6, "informer": 0.3, "rien": 0.1}
+    assert Q.p_demande({"action": "faire", "p_action": probs}) == pytest.approx(0.6)
+    assert Q.p_demande({"action": "rien", "p_action": None}) == 0.0
+    assert Q.p_demande({"action": "decider"}) == 1.0
+    assert Q.p_demande(None) == 0.5
+
+
+def test_intervalle_tire_dans_chaque_bloc() -> None:
+    rng = np.random.default_rng(1)
+    truth = rng.integers(0, 3, 300)
+    worse = np.where(rng.random(300) < 0.5, truth, (truth + 1) % 3)
+    blocs = {"x": np.arange(0, 100), "y": np.arange(100, 300)}
+
+    def f1(pred: np.ndarray, t: np.ndarray) -> float:
+        return Q.f1_present(pred, t, 7)
+
+    result = Q.ic_stratifie(f1, truth.copy(), worse, truth, blocs, draws=200)
+    assert result["B7"] == 1.0 and result["ic95"][0] > 0 and result["ic95_B7"] == [1.0, 1.0]
+    assert result == Q.ic_stratifie(f1, truth.copy(), worse, truth, blocs, draws=200)
+
+
+def _verite(bloc: str, action: str, alerte: str = "non", ecrivain: str = "reel") -> dict:
+    source = "file" if alerte == "oui" else "mail"
+    return {"bloc": bloc, "ecrivain": ecrivain, "source": source, "action": action} | {
+        "urgence": "normal",
+        "alerte": alerte,
+    }
+
+
+def test_comparer_sur_un_petit_jeu() -> None:
+    truth = [
+        _verite("parakweet", "repondre"),
+        _verite("parakweet", "rien"),
+        _verite("simulateur", "decider", "oui", "llm"),
+        _verite("simulateur", "informer", ecrivain="gabarits"),
+    ] * 5
+    qwen: list[dict | None] = [
+        {"action": v["action"], "urgence": "normal", "alerte": v["alerte"]} for v in truth
+    ]
+    qwen[0] = None
+    n = {"action": ["rien"] * 20, "urgence": ["normal"] * 20, "alerte": ["non"] * 20}
+    result = Q.comparer(truth, qwen, n)
+    assert set(result["par_bloc"]) == {"parakweet", "simulateur"}
+    assert result["sans_reponse"] == 1 and result["principale"]["ecart"] > 0
+    assert result["par_bloc"]["parakweet"]["f1_calcul_N"]["B7"] is None
+    assert result["par_bloc"]["simulateur"]["f1_calcul_N"]["B7"] == 1.0
+    assert result["alertes"]["reelles"] == 5
+    assert result["alertes"]["B7"]["rappel"] == 1.0 and result["alertes"]["N"]["rappel"] == 0.0
+    assert result["confusion"]["B7"][0][-1] == 1  # la carte sans réponse, vraie « repondre »
+    assert sum(map(sum, result["confusion"]["N"])) == 20
+    assert set(result["par_ecrivain"]) == {"reel", "llm", "gabarits"}
+
+
+def test_auc_tenue_a_part() -> None:
+    truth = [{"demande": d} for d in (1, 1, 0, 0) * 10]
+    qwen = [{"action": "faire" if v["demande"] else "rien", "p_action": None} for v in truth]
+    result = Q.comparer_tenue(truth, qwen, np.full(40, 0.5))
+    assert result["B7"] == 1.0 and result["N"] == 0.5 and result["ic95"][0] > 0
+    assert result["sans_probabilites"] == 40
+
+
+def _serie(path: Path, n: int) -> list[dict]:
+    rows = [{"task_id": f"t{i}", "card": {}} for i in range(n)]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    return rows
+
+
+def test_la_passe_s_arrete_puis_reprend(tmp_path: Path) -> None:
+    rows = _serie(tmp_path / "serie.jsonl", 12)
+
+    def coupe(row: dict, args: object, system: str) -> dict:
+        i = int(row["task_id"][1:])
+        if i < 2:
+            return {"task_id": row["task_id"], "action": "faire", "latence_s": 0.1}
+        if i == 2:
+            return {"task_id": row["task_id"], "action": "?"}
+        raise TimeoutError("tunnel coupé")
+
+    first = Q.classer("serie", 1, tmp_path, classify=coupe, system="c", log=lambda _: None)
+    assert first["valides"] == 2 and first["erreurs"] == Q.ARRET and first["ecrites"] == 11
+
+    def repond(row: dict, args: object, system: str) -> dict:
+        return {"task_id": row["task_id"], "action": "rien", "latence_s": 0.2}
+
+    second = Q.classer("serie", 2, tmp_path, classify=repond, system="c", log=lambda _: None)
+    assert second["passe"] == 2 and second["ecrites"] == 10 and second["valides"] == 12
+    answers = Q._answers(tmp_path / "serie_b7.jsonl", rows)
+    assert [a["action"] for a in answers] == ["faire"] * 2 + ["rien"] * 10
+
+
+def test_sans_reponse_definitive_apres_la_relance(tmp_path: Path) -> None:
+    rows = _serie(tmp_path / "serie.jsonl", 1)
+    with pytest.raises(ValueError, match="à classer ou à relancer"):
+        Q._answers(tmp_path / "serie_b7.jsonl", rows)
+
+    def muet(row: dict, args: object, system: str) -> dict:
+        return {"task_id": row["task_id"], "action": "?"}
+
+    for _ in range(3):
+        last = Q.classer("serie", 1, tmp_path, classify=muet, system="c", log=lambda _: None)
+    assert last["ecrites"] == 0 and last["sans_reponse_definitive"] == 1
+    assert Q._answers(tmp_path / "serie_b7.jsonl", rows) == [None]
+
+
+def test_latences_froid_et_chaud() -> None:
+    preds = [
+        {"passe": 1, "ordre": i, "latence_s": 5.0 if i < 2 else 1.0, "jetons_prompt": 3400}
+        for i in range(6)
+    ] + [{"passe": 2, "ordre": 0, "latence_s": 9.0}]
+    result = Q.latences(preds, 2)
+    assert result["froid"]["mediane_s"] == 5.0 and result["chaud"]["requetes"] == 4
+    assert result["jetons_prompt_median"] == 3400
+    assert Q.latences([], 8)["froid"] is None
+
+
+def test_commande_inconnue() -> None:
+    assert Q.main(["--inconnu"]) == 2
