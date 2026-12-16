@@ -143,3 +143,38 @@ def test_seuils_et_affichage() -> None:
     assert t["t1"] is not None and t["t1"] > 0.5 and t["t2"] is not None
     r = S.rapport_affichage(P, y, np.ones(200), t)
     assert r["part_justes"] == 1.0 and r["verbes_affiches"] == 200
+
+
+def test_lecture_finale_une_seule_fois(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(A, "_commit", lambda: {"commit": "abc", "code_modifie_depuis": False})
+    rows = A.geles_rows()
+    truth = {}
+    for label, name in A.C.FROZEN_SETS.items():
+        y = A.C.series_truth(name, A.C.SERIES)[2]["action"]
+        ids = [r["task_id"] for r in rows if r["task_id"].startswith(f"{label}:")]
+        truth |= dict(zip(ids, (S.ACTIONS[c] for c in y.tolist()), strict=True))
+    ans = [{"task_id": i, "action": a, "p_action": {a: 0.9}} for i, a in truth.items()]
+    for name, data in (
+        ("consigne_v2_geles", rows),
+        ("consigne_v2_geles_b7", ans),
+        (f"{A.GELES}_b7", ans),
+    ):
+        (tmp_path / f"{name}.jsonl").write_text(
+            "".join(json.dumps(r) + "\n" for r in data), encoding="utf-8"
+        )
+    choix = {"parametres": S.Params("S2", 0.5, 0.5).as_dict(), "seuils": {"t1": 0.5, "t2": None}}
+    (tmp_path / "choix.json").write_text(json.dumps(choix), encoding="utf-8")
+    (tmp_path / "ctrl.json").write_text(json.dumps({"systeme_final": "S2"}), encoding="utf-8")
+    kw = {
+        "out": tmp_path,
+        "choix_path": tmp_path / "choix.json",
+        "controle_path": tmp_path / "ctrl.json",
+        "report_path": tmp_path / "f.json",
+        "journal": tmp_path / "j.jsonl",
+        "n_full": lambda cards: np.full((len(cards), 7), 1 / 7),
+        "check": lambda: None,
+    }
+    entry = S.lecture_finale(**kw)
+    assert entry["verdict"] == "bat N" and entry["resultats"]["T-gen"]["F1_7"]["systeme"] == 1.0
+    with pytest.raises(ValueError, match="déjà été mesuré"):
+        S.lecture_finale(**kw)

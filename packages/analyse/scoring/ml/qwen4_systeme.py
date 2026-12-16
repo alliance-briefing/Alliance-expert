@@ -639,6 +639,125 @@ def controler(
     return report
 
 
+TACHE_FINALE = "M6, Qwen4 système final"
+FINALE_PATH = Path(__file__).with_name("qwen4_lecture_finale.json")
+
+
+def _params_final(choix: dict, controle: dict) -> Params:
+    pr = choix["parametres"]
+    params = Params(
+        pr["candidat"], pr["b_mail"], pr["b_autres"], tuple(pr["biais"][a] for a in ACTIONS)
+    )
+    return (
+        params
+        if controle["systeme_final"] == params.candidat
+        else Params(controle["systeme_final"])
+    )
+
+
+def lecture_finale(
+    out: Path = A.QWEN_DIR,
+    choix_path: Path = CHOIX_PATH,
+    controle_path: Path = CONTROLE_PATH,
+    report_path: Path = FINALE_PATH,
+    journal: Path = C.JOURNAL,
+    n_full: Callable = n_complet,
+    check: Callable[[], None] = lambda: C.check_frozen(C.SERIES, C.FREEZES),
+) -> dict:
+    """La séance unique sur T-gen et T-démo (REGLE_SYSTEME_FINAL, « lecture_finale ») : N, B7,
+    V2, le système retenu et son affichage, au journal ; bat N si la borne basse de l'écart sur
+    T-gen est au-dessus de 0. Le dev mixte n'est pas décrit avec V2 : l'envoyer est interdit."""
+    from datetime import UTC, datetime
+
+    from packages.analyse.scoring.ml import prioriser
+
+    choix = json.loads(choix_path.read_text(encoding="utf-8"))
+    controle = json.loads(controle_path.read_text(encoding="utf-8"))
+    params = _params_final(choix, controle)
+    check()
+    prioriser._refuse_reading(journal, A.QWEN_MODELE_SHA256, TACHE_FINALE)
+    rows = A._read_jsonl(out / "consigne_v2_geles.jsonl")
+    v2 = dict(
+        zip(
+            [r["task_id"] for r in rows],
+            A._answers(out / "consigne_v2_geles_b7.jsonl", rows),
+            strict=True,
+        )
+    )
+    b7 = dict(
+        zip(
+            [r["task_id"] for r in rows], A._answers(out / f"{A.GELES}_b7.jsonl", rows), strict=True
+        )
+    )
+
+    def f1(pred: np.ndarray, y: np.ndarray) -> float:
+        return A.f1_present(pred, y, K)
+
+    def grouped(pred: np.ndarray, y: np.ndarray, g: str) -> float:
+        part = A.PARTITIONS[g]
+        to = np.array([list(part).index(A.groupe_de(a, part)) for a in ACTIONS] + [len(part)])
+        return A.f1_present(to[pred], to[y], len(part))
+
+    results = {}
+    for label, name in C.FROZEN_SETS.items():
+        _, sources, truth = C.series_truth(name, C.SERIES)
+        mine = [r for r in rows if r["task_id"].startswith(f"{label}:")]
+        y = truth["action"]
+        cards = [r["card"] for r in mine]
+        pq = proba_qwen([v2[r["task_id"]] for r in mine])
+        pn = n_full(cards)
+        mail = np.array([c["source"] == "mail" for c in cards])
+        P = probas(scores(params, pq, pn, masque(cards), mail))
+        pred = {
+            "N": pn.argmax(axis=1),
+            "B7": A.codes([(b7[r["task_id"]] or {}).get("action") for r in mine], ACTIONS),
+            "V2": A.codes([(v2[r["task_id"]] or {}).get("action") for r in mine], ACTIONS),
+            "systeme": P.argmax(axis=1),
+        }
+        low, high = C.paired_diff_ci(f1, pred["systeme"], pred["N"], y)
+        lb, hb = C.paired_diff_ci(f1, pred["systeme"], pred["B7"], y)
+        results[label] = {
+            "serie": name,
+            "elements": len(y),
+            "F1_7": {k: round(f1(v, y), 4) for k, v in pred.items()},
+            "F1_G3": {k: round(grouped(v, y, "G3"), 4) for k, v in pred.items()},
+            "F1_G2": {k: round(grouped(v, y, "G2"), 4) for k, v in pred.items()},
+            "ecart_systeme_N": {
+                "ecart": round(f1(pred["systeme"], y) - f1(pred["N"], y), 4),
+                "ic95": [round(low, 4), round(high, 4)],
+            },
+            "ecart_systeme_B7": {
+                "ecart": round(f1(pred["systeme"], y) - f1(pred["B7"], y), 4),
+                "ic95": [round(lb, 4), round(hb, 4)],
+            },
+            "par_source": {
+                s: {k: round(f1(v[m], y[m]), 4) for k, v in pred.items()}
+                for s in sorted(set(sources))
+                for m in [np.array([x == s for x in sources])]
+            },
+            "affichage": rapport_affichage(P, y, np.ones(len(y)), choix["seuils"]),
+        }
+    verdict = "bat N" if results["T-gen"]["ecart_systeme_N"]["ic95"][0] > 0 else "ne bat pas N"
+    entry = {
+        "date": datetime.now(UTC).isoformat(timespec="seconds"),
+        "tache": TACHE_FINALE,
+        **A._commit(),
+        "modele": A.QWEN_MODELE,
+        "modele_sha256": A.QWEN_MODELE_SHA256,
+        "consigne": "B7 + V2 (REGLE_CONSIGNE)",
+        "systeme": params.as_dict(),
+        "regle": "REGLE_SYSTEME_FINAL (lecture_finale)",
+        "metrique": "F1 sur les classes présentes, écart apparié 95 %",
+        "dev_mixte": "non décrit avec V2 : envoyer le dev au serveur est interdit (REGLE_CONSIGNE)",
+        "verdict": verdict,
+        "resultats": results,
+    }
+    with journal.open("a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    _write(report_path, entry)
+    return entry
+
+
 def _write(path: Path, data: dict) -> None:
     path.write_text(
         json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
@@ -667,7 +786,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         )
         return 0
-    print("usage : --choisir | --controler")
+    if argv == ["--lecture-finale"]:
+        r = lecture_finale()
+        print(r["verdict"])
+        for k, v in r["resultats"].items():
+            print(k, "F1_7", v["F1_7"], "G3", v["F1_G3"], "écart à N", v["ecart_systeme_N"])
+        return 0
+    print("usage : --choisir | --controler | --lecture-finale")
     return 2
 
 
