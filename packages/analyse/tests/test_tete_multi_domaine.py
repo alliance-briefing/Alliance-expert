@@ -158,3 +158,12 @@ def test_tete_binaire_et_validation_croisee() -> None:
     y = np.array([0, 1] * 20)
     X = rng.normal(size=(40, 3)) + y[:, None] * 3.0
     assert T.cross_validated_auc(X, y) > 0.95
+
+
+def test_verdict_et_f1_de_l_essai_e5() -> None:
+    assert T.verdict_e5_action(0.01, 0.2) == "retenu"
+    assert T.verdict_e5_action(-0.05, 0.1) == "non concluant"
+    assert T.verdict_e5_action(-0.2, -0.01) == "moins bon"
+    truth, pred = np.array([0, 0, 1, 1]), np.array([0, 4, 1, 1])  # 4 : absente de la vérité
+    assert T.f1_present(pred, truth) == pytest.approx((2 / 3 + 1) / 2)
+    assert T.f1_present(pred, truth) > T.C._f1_action(pred, truth)

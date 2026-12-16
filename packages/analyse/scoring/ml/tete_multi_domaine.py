@@ -27,6 +27,7 @@ Encodeurs plus gros (serveur GPU de l'école, `encoder_gpu.py`) :
     (serveur) python3 encoder_gpu.py textes.jsonl sortie
     uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --importer <e5.npz> e5
     uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --encodeurs
+    uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --e5-action
 
 La règle de décision (`REGLE`, `verdict`) est écrite et commitée avant toute mesure de l'union,
 validée par Théo le 09/12.
@@ -98,6 +99,26 @@ REGLE_ENCODEUR = {
     "que MiniLM sur processeur (latence M10 déjà au-delà de 3 s) : pas une livraison",
     "parite": "MiniLM réencodé sur GPU comparé au cache local (cosinus), contrôle seulement",
 }
+
+
+# Essai du 16/12, validé par Théo avant toute mesure : e5 gelé avec les 7 actions de N. Aveugle
+# sur l'action en 7 classes ; e5 avait déjà été mesuré sur le dev pour la question binaire.
+REGLE_E5_ACTION = {
+    "modele": "e5 gelé + fiche, une régression sur 7 actions, simulateur seul, réglage de N "
+    "(rapport du levier 2), rien de réglé sur le dev",
+    "mesure": "F1 macro de l'action sur le dev, même calcul que N, une seule mesure",
+    "retenu": "borne basse de l'intervalle apparié de l'écart (e5 − N) au-dessus de 0",
+    "sinon": "non concluant, ou moins bon si la borne haute est sous 0",
+    "descriptif": "F1 sur les classes présentes dans la vérité, exactitude, origine, par classe",
+    "portee": "une piste, pas une livraison : e5 est ~10 fois plus lent sur processeur",
+}
+
+
+def verdict_e5_action(low: float, high: float) -> str:
+    """Le verdict de REGLE_E5_ACTION d'après l'intervalle apparié de l'écart e5 − N."""
+    if low > 0:
+        return "retenu"
+    return "moins bon" if high < 0 else "non concluant"
 
 
 def verdict(dev_gap: float, dev_gap_low: float, parakweet_gain: float, rule: dict = REGLE) -> str:
@@ -559,6 +580,73 @@ def encodeurs(
     return result
 
 
+def f1_present(pred: np.ndarray, truth: np.ndarray) -> float:
+    """F1 macro sur les seules classes présentes dans la vérité (descriptif) : une classe
+    prédite mais absente du jeu n'ajoute pas un zéro à la moyenne."""
+    scores = C.per_class(pred, truth, len(C.ACTIONS))
+    return float(np.mean([s[2] for s in scores if s[3]]))
+
+
+def e5_action(
+    embedder: Embedder,
+    cache: VectorCache,
+    local: tuple[Embedder, VectorCache],
+    model_path: Path = C.CANDIDATE_PATH,
+    report_path: Path = C.TEXT_REPORT_PATH,
+    series: Path = C.SERIES,
+    corpora: dict[str, Path] = C.CORPORA,
+    log: Callable[[str], None] = lambda _: None,
+) -> dict:
+    """L'action en 7 classes apprise sur les vecteurs d'`embedder`, face à N sur le dev."""
+    variant = json.loads(report_path.read_text(encoding="utf-8"))["variantes"][C.CANDIDATE]
+    cfg = variant["metiers"]["action"]["configuration"]
+    config = C.Config(cfg["l2"], cfg["classes_pondérées"])
+    reference = C.Reference.load(model_path)
+    cards, origins, truth = C._dev_set(series)
+    y = truth["action"]
+    examples, _ = C.training_examples(corpora)
+    log(f"{len(examples)} cartes, réglage {config.as_dict()}")
+    X = _design([e.card for e in examples], embedder, cache)
+    model = C.fit_softmax(X, C._codes(examples, "action"), len(C.ACTIONS), config)
+    pred = {
+        "N": C._predictions(reference, _design(cards, *local))["action"],
+        "e5": C.predict(model, _design(cards, embedder, cache)),
+    }
+    published = variant["reel"]["action"]["f1_macro"]
+    if abs(C._f1_action(pred["N"], y) - published) > 1e-4:
+        raise ValueError("N ne redonne pas son F1 publié sur le dev")
+
+    def gap(score: Callable[[np.ndarray, np.ndarray], float]) -> dict:
+        low, high = C.paired_diff_ci(score, pred["e5"], pred["N"], y)
+        values = {k: _r(score(p, y)) for k, p in pred.items()}
+        ecart = score(pred["e5"], y) - score(pred["N"], y)
+        return values | {"ecart": _r(ecart), "ic95": [_r(low), _r(high)]}
+
+    main_gap = gap(C._f1_action)
+    origin = np.array(origins)
+    return {
+        "exemples": len(examples),
+        "reglage": config.as_dict(),
+        "dev_f1_action": main_gap,
+        "dev_f1_classes_presentes": gap(f1_present),
+        "dev_exactitude": gap(lambda a, b: float((a == b).mean())),
+        "dev_exactitude_par_origine": {
+            o: {k: _r((p[origin == o] == y[origin == o]).mean()) for k, p in pred.items()}
+            for o in sorted(set(origins))
+        },
+        "dev_par_classe": {
+            k: {
+                a: {"f1": _r(s[2]), "n": s[3], "predites": int((p == c).sum())}
+                for c, (a, s) in enumerate(
+                    zip(C.TARGETS["action"], C.per_class(p, y, len(C.ACTIONS)), strict=True)
+                )
+            }
+            for k, p in pred.items()
+        },
+        "verdict": verdict_e5_action(*main_gap["ic95"]),
+    }
+
+
 def _save(key: str, value: dict, rule_key: str = "regle", rule: dict = REGLE) -> None:
     report = json.loads(REPORT_PATH.read_text(encoding="utf-8")) if REPORT_PATH.exists() else {}
     report.update({rule_key: rule, key: value})
@@ -599,6 +687,17 @@ def main(argv: list[str]) -> int:
             texts = [json.loads(line)["t"] for line in lines if line]
             result["parite_minilm"] = parity(candidates["minilm"][1], gpu_minilm, texts[:2000])
         _save("encodeurs", result, "regle_encodeur", REGLE_ENCODEUR)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return 0
+    if argv == ["--e5-action"]:
+        mini, e5 = FastEmbedder(DEFAULT_MODEL), PrecomputedEmbedder(GPU_MODELS["e5"])
+        result = e5_action(
+            e5,
+            VectorCache(cache_path(e5)),
+            (mini, VectorCache(cache_path(mini))),
+            log=lambda line: print(line, flush=True),
+        )
+        _save("e5_action", result, "regle_e5_action", REGLE_E5_ACTION)
         print(json.dumps(result, ensure_ascii=False, indent=1))
         return 0
     if argv == ["--union-hybride"]:
