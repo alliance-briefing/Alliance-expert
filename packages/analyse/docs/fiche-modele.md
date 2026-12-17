@@ -52,8 +52,10 @@ brief : textes et actions recommandées ne reprennent que les titres.
 
 ## Compréhension par Qwen4 dans le brief (17/12)
 **En bref** : avec `ALLIANCE_COMPRENDRE=qwen`, Qwen4-35B-A3B remplace N à l'étage « comprendre »,
-et M8 est réappris sur ses réponses. Sur les 8 annotations du lot 3, ce brief bat le brief par
-règles. Il n'est pas le mode par défaut : il faut des réponses calculées à l'avance.
+et un classement linéaire ordonne les affaires du jour. Sur 12 journées de test lues une seule fois,
+ce brief fait 0,71 de NDCG@5, contre 0,55 pour les règles et 0,47 pour N ; l'accord entre deux
+annotateurs est de 0,88. Les étiquettes sont celles de Claude. Il n'est pas le mode par défaut : il
+faut des réponses calculées à l'avance.
 
 ### Ce qui change
 - **Comprendre** : consigne V4 et règles par source (`scoring/ml/qwen4_final.py`). Le brief lit
@@ -65,29 +67,48 @@ règles. Il n'est pas le mode par défaut : il faut des réponses calculées à 
   colonnes dont le poids ne reposait que sur 12 et 7 cartes sur 600.
 - **Fenêtre** : un mail lu reste candidat 7 jours (3 pour N) si Qwen y voit une demande et si le
   manager n'a pas répondu dans le fil.
-- **Garde d'injection, pour tous les modes** : il n'attrapait que 2 des 9 injections de la démo, et
-  le brief pouvait mettre les autres en tête comme « alertes ». Il attrape les 9 (règle écrite
-  après les avoir lues) et les 125 du simulateur, sans faux positif sur 18 751 autres éléments
+- **Classement** (`scoring/ml/classer_brief.py`, `signaux_brief.py`) : un score linéaire sur le
+  score de M8, la compréhension et des signaux tirés du guide d'annotation (demande d'un client,
+  relance, menace, délai dépassé, créneau seul…), appris sur 18 journées entières.
+- **Garde d'injection, pour tous les modes** : il n'attrapait que 2 des 12 injections de la démo, et
+  le brief pouvait mettre les autres en tête comme « alertes ». Il attrape les 12 (règle écrite
+  après avoir lu ces mails) et les 125 du simulateur, sans faux positif sur 18 751 autres éléments
   simulés. Les faux positifs sur de vrais mails ne sont pas mesurés.
 
 ### Résultats
-Le brief, sur le jeu de développement du lot 3 (8 annotations, 6 journées de démo ; mesures
-d'`eval/metrics.py`, moyennes par annotation) :
+30 journées de démo réannotées à l'aveugle par des instances de Claude avec le guide v0.3 du lot 3
+(`scoring/annotations/briefs/`), règle de mesure écrite avant (`REGLE.md`). 18 journées servent au
+réglage, 12 au test (deux annotations chacune).
 
-| mesure | règles | N | **Qwen V4** | Qwen − règles, IC 95 % |
+**Test**, lu une seule fois (`scoring/ml/mesure_brief_test.json`, moyennes par annotation) :
+
+| mesure | règles | N | Qwen, score de M8 | **Qwen final** | accord entre annotateurs |
+|---|---|---|---|---|---|
+| NDCG@5 | 0,555 | 0,474 | 0,373 | **0,714** | 0,878 |
+| rappel, 7 premières entrées | 0,426 | 0,532 | 0,485 | **0,718** | 0,911 |
+| précision, 7 premières entrées | 0,417 | 0,524 | 0,476 | **0,767** | 0,911 |
+| rappel, tout le brief | 0,763 | 0,532 | 0,485 | 0,718 | |
+| entrées par brief | 14,2 | 7,0 | 7,0 | 6,5 | |
+| éléments « à exclure » dans les briefs | 20 | 28 | 0 | 0 | |
+
+Qwen final moins règles, IC 95 % : NDCG@5 +0,159 [−0,004 ; 0,355] (**non significatif**), rappel à 7
++0,293 [0,191 ; 0,393], précision à 7 +0,350 [0,242 ; 0,464], rappel de tout le brief −0,045
+[−0,132 ; 0,052] (les règles montrent deux fois plus d'entrées).
+
+**Réglage**, 18 journées :
+
+| mesure | règles | N | Qwen, score de M8 | Qwen final, hors pli |
 |---|---|---|---|---|
-| NDCG@5 | 0,291 | 0,409 | **0,537** | +0,246 [0,073 ; 0,422] |
-| rappel, 7 premières entrées | 0,250 | 0,554 | **0,745** | +0,495 [0,257 ; 0,732] |
-| précision, 7 premières entrées | 0,214 | 0,411 | **0,554** | +0,339 [0,206 ; 0,469] |
-| rappel, tout le brief | 0,763 (12,4 entrées) | 0,554 (7) | 0,745 (7) | −0,019 [−0,177 ; 0,083] |
-| annotations avec un « ne doit pas figurer » dans le top 3 | 0 sur 8 | 1 | 1 | |
+| NDCG@5 | 0,402 | 0,536 | 0,440 | 0,790 |
+| rappel à 7 | 0,333 | 0,556 | 0,508 | 0,722 |
+| précision à 7 | 0,333 | 0,556 | 0,508 | 0,789 |
 
-- L'intervalle rééchantillonne les 6 journées. Les chiffres de N diffèrent de ceux du 25/11 à
-  cause du nouveau garde et du départage des égalités par l'heure.
-- Part de la fenêtre : sans elle, Qwen fait 0,474 de NDCG@5 (+0,183 [−0,071 ; 0,417], non
-  significatif) et 0,709 de rappel sur 7 entrées.
-- L'élément « à exclure » du top 3 est un dossier sur lequel les deux annotateurs du 09/10 ne
-  sont pas d'accord.
+- Le premier résultat (0,54 de NDCG@5 contre 0,29 pour les règles, sur les 8 annotations du lot 3)
+  ne tenait pas sur les journées réannotées : avant le classement, Qwen y fait 0,37 à 0,44.
+- **Essai écarté** : faire choisir et ordonner les entrées par Qwen sur la journée entière
+  (`scoring/ml/liste_brief.py`). Sa liste seule fait 0,62 (réponse directe) et 0,65 (avec réflexion)
+  de NDCG@5 sur le réglage ; ajoutée au classement, hors pli, 0,76 et 0,80 contre 0,79, avec moins
+  de rappel (`liste_brief_essais.json`).
 
 La priorité (M8), accord sur les paires départagées :
 
@@ -97,28 +118,27 @@ La priorité (M8), accord sur les paires départagées :
 | T-gen gelé, jugé par Théo (139) | **0,835** | 0,806 | 0,745 | +0,029 [−0,014 ; 0,072] |
 | T-démo gelé, jugé par Théo (37) | 0,595 | 0,703 | 0,460 | −0,108 [−0,243 ; 0,027] |
 
-Aucun écart à N n'est significatif : le gain du brief vient de la compréhension et de la fenêtre,
-pas de M8. Latence d'un brief entièrement en cache : 0,04 s (12 briefs, processeur), N n'étant pas chargé.
+Aucun écart à N n'est significatif sur ces paires. Latence d'un brief entièrement en cache :
+0,04 s (12 briefs, processeur), N n'étant pas chargé.
 
 ### Limites
-- **Les journées du lot 3 ont servi au diagnostic** : la fenêtre et le garde ont été corrigés en
-  les regardant. Le gain est donc optimiste ; il faut l'annotation de nouvelles journées pour le
-  confirmer. Un essai sur des journées simulées n'a pas été mené à son terme.
-- Les paires gelées ont été lues plusieurs fois le 17/12 (réponses B7, puis V4), pour rapport
-  seulement : aucun choix n'en dépend.
-- Les réponses V4 couvrent les 30 journées de démo, sauf quelques mails anciens hors des 6
-  journées du lot 3 (`mesure_brief_qwen --manquantes`), qui restent alors écartés. Toute autre
-  journée retombe sur N tant que ses réponses ne sont pas calculées.
-- Le serveur de l'école n'accepte que des données synthétiques ou publiques. Pour de vrais mails, il
-  faut faire tourner Qwen chez l'entreprise et calculer les réponses avant le brief.
-- Les demandes ouvertes d'un client (« rappelez-moi ») restent classées après les tâches et les
-  réunions du jour : principal manque restant (5 des 12 éléments attendus absents).
+- **Étiquettes de Claude, aucune humaine**, et M8 a appris lui aussi sur des jugements de Claude.
+- Les journées de test sont voisines de celles de réglage et partagent des éléments avec elles.
+- Le contenu de 3 journées de test (14/10, 27/10, 30/10) a été vu en contrôlant l'indépendance des
+  annotateurs, avant le réglage du classement.
+- Données fictives. Le serveur de l'école n'accepte que des données synthétiques ou publiques : pour
+  de vrais mails, il faut faire tourner Qwen chez l'entreprise.
+- Les réponses V4 couvrent les 30 journées de démo ; toute autre journée retombe sur N tant que ses
+  réponses ne sont pas calculées.
+- Les paires gelées ont été lues plusieurs fois le 17/12, pour rapport seulement.
 
 ### Reproduire
 ```bash
 uv run python -m packages.analyse.scoring.ml.mesure_brief_qwen --manquantes        # cartes sans réponse
 uv run python -m packages.analyse.scoring.ml.prioriser_qwen --apprendre            # M8 sur Qwen
-uv run python -m packages.analyse.scoring.ml.mesure_brief_qwen --mesurer # tableau du brief
+uv run python -m packages.analyse.scoring.ml.classer_brief --apprendre             # classement du brief
+uv run python -m packages.analyse.scoring.ml.mesure_brief_qwen --mesurer \
+  --annotations packages/analyse/scoring/annotations/briefs/test                   # test (déjà lu)
 ```
 
 ## Limites et biais connus

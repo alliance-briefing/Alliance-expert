@@ -74,6 +74,9 @@ uv run python -m packages.analyse.guard.trace b_2026-10-07_u_demo_001 2 --sectio
   à l'avance, lues dans `ALLIANCE_QWEN_CACHE` (défaut : le fichier V4 de `~/.cache`), avec repli
   sur N puis sur les règles. Active le score appris, sauf si `ALLIANCE_SCORE=regles` est écrit
   explicitement. Résultats et limites : `docs/fiche-modele.md`, section Qwen4.
+- Les affaires sont ordonnées par un classement appris sur des journées (`python -m
+  packages.analyse.scoring.ml.classer_brief --apprendre`). `scoring/ml/liste_brief.py --passer
+  directe|reflexion` rejoue l'essai, écarté, où Qwen classe la journée entière.
 - Coût mesuré (démo du 07/10, CPU) : 3,3 s pour le premier brief (chargement du modèle), puis
   1,7 s. L'image Docker embarque le modèle (`FASTEMBED_CACHE_PATH=/app/.models`).
 - `generator.llm` : `"MiniLM (score de priorité appris)"` (modèle dans `llm_version`) quand le
