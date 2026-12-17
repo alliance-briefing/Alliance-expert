@@ -65,3 +65,30 @@ Contraintes : le serveur de l'école n'accepte que des données synthétiques ou
 pas de vrais mails ; en production, il faudrait faire tourner Qwen chez l'entreprise. Un brief
 fait environ 140 cartes, soit environ 30 s avec Qwen : les réponses sont donc calculées à
 l'avance et lues dans un cache.
+
+## Mise à jour du 17/12 : consigne V4
+
+**Version retenue : Qwen4 avec la consigne V4** (V2 et un bloc de précisions), avec des règles
+pour les fichiers et les mails écrits par le manager (`scoring/ml/qwen4_final.py`).
+
+Constat : une partie des erreurs venait des étiquettes. Celles de T-gen et T-démo (21 et 22/11)
+précèdent la règle du 23/11, et celles des fichiers du simulateur suivent des faits que la carte
+ne montre pas. Guide clarifié dans `annotations/guide-net-17-12.md`.
+
+| Jeu | Étiquettes | A servi à régler | V2 | **V4** |
+|---|---|---|---|---|
+| **Jeu final (390), 7 actions** | Claude, double aveugle | non | 0,890 | **0,945** [0,916 ; 0,970] |
+| **Jeu final, agir / ne pas agir** | idem | non | 0,951 | **0,980** [0,961 ; 0,997] |
+| Jeu final, 7 actions, sans les fichiers (361) | idem | non | 0,903 | 0,939 |
+| dont démo (132) | idem | non | 0,912 | 0,920 |
+| dont simulateur (258) | idem | non | 0,882 | 0,962 |
+| T-gen (150) | humaines, ancienne règle | non, déjà lu | 0,781 | 0,824 |
+| T-démo (60) | humaines, ancienne règle | non, déjà lu | 0,930 | 0,930 |
+| Réglage (360) | Claude | **oui** | 0,934 | 0,960 |
+
+Écart V4 - V2 sur le jeu final : +0,055 [0,028 ; 0,083]. F1 macro, intervalles à 95 %.
+
+Limites : aucune étiquette humaine sur le jeu final ; textes synthétiques seulement ; le guide
+clarifié a été précisé en lisant les cartes douteuses du jeu final (avant toute réponse de Qwen)
+et V4 en reprend les règles, ce qui peut avantager V4 face à V2 ; les règles par source ne changent
+aucune réponse sur ce jeu, elles servent de garde-fou ; les alertes ne sont pas mesurées ici.
