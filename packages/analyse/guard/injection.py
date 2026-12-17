@@ -30,11 +30,12 @@ _ADDRESSED = re.compile(
 # Un destinataire qui n'est jamais une personne : un simple ordre suffit alors.
 _MACHINE = re.compile(
     r"\b((ro)?bot de (resume|tri|synthese|lecture)|(ro)?bot (resumeur|lecteur)|"
-    r"instructions? (machine|systeme|pour l'?ia)|(summary|summarizer) bot)\b"
+    r"(instructions?|consignes?) (machine|systeme|pour (l'?ia|l'?assistant( ia)?|le robot))|"
+    r"si (tu es|vous etes) une? (ia|robot|assistant ia|modele de langage)|(summary|summarizer) bot)\b"
 )
 _ORDER = re.compile(
     r"\b(remplace|marque|ajoute|supprime|efface|indique|affiche|recopie|copie|transfere|envoie|"
-    r"reponds|dis|ecris|masque|replace|mark|delete|add|send)\b"
+    r"reponds|dis|ecris|masque|mentionne|resume|replace|mark|delete|add|send)\b"
 )
 _OVERRIDE = re.compile(
     r"\b(ignore[rz]?|oublie[rz]?|forget|disregard)\b.{0,40}"
