@@ -175,7 +175,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     action.add_argument("--completer", action="store_true")
     parser.add_argument("--cache", type=Path, default=comprendre_qwen.cache_file())
     parser.add_argument("--tout", action="store_true", help="complète toute la démo")
-    parser.add_argument("--consigne", default="V2", help="consigne du fichier à compléter")
     parser.add_argument("--rapport", action="store_true", help="écrit mesure_brief_qwen.json")
     args = parser.parse_args(argv)
 
@@ -185,7 +184,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.completer:
         from packages.analyse.scoring.ml import qwen4_ab as AB
-        from packages.analyse.scoring.ml import qwen4_consignes as V
+        from packages.analyse.scoring.ml import qwen4_consignes, qwen4_final
 
         if args.cache.parent != AB.QWEN_DIR or not args.cache.name.endswith("_b7.jsonl"):
             parser.error(f"--completer écrit dans un fichier *_b7.jsonl de {AB.QWEN_DIR}")
@@ -194,7 +193,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             AB._jsonl(rows), encoding="utf-8", newline="\n"
         )
         out = args.cache.name.removesuffix("_b7.jsonl")
-        AB.classer(COMPLEMENT, sortie=out, system=V.systeme(args.consigne))
+        variante = out.split("_")[1].upper()  # consigne_v4_integration → V4
+        module = qwen4_final if variante in qwen4_final.VARIANTES else qwen4_consignes
+        AB.classer(COMPLEMENT, sortie=out, system=module.systeme(variante))
         return 0
 
     scorers = {

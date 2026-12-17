@@ -404,3 +404,14 @@ def _window_answer(item, action: str) -> dict:
         "urgence": "normal",
         "alerte": "non",
     }
+
+
+def test_the_source_rules_replace_the_answer(tmp_path: Path) -> None:
+    card = {"source": "file", "title": "Devis.docx", "when": "", "fields": [], "text": ""}
+    path = write(
+        tmp_path / "r.jsonl",
+        {"task_id": f"int-{card_key('', card)[:20]}", "action": "decider", "urgence": "normal",
+         "p_action": {"decider": 1.0}, "alerte": "non"},
+    )  # fmt: skip
+    (found,) = comprendre_qwen.QwenAnswers(path).get([card])
+    assert found and found["action"] == "informer" and found["p_action"] == {"informer": 1.0}

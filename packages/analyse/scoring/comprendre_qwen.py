@@ -8,6 +8,10 @@ réponse et retombe sur N (`learned.py`), jamais sur la réponse d'une autre car
 Fichier du cache : `ALLIANCE_QWEN_CACHE`, sinon `DEFAULT_CACHE`. Une ligne JSON par réponse :
 `task_id` (`int-` et 20 caractères de la clé), `action`, `p_action`, `urgence`, `alerte`. Les
 lignes en erreur ou sans action connue sont ignorées ; la dernière réponse valide compte.
+
+Le système retenu le 17/12 est la consigne V4 avec ses règles par source (`qwen4_final.regle`) :
+un fichier, ou un mail écrit par le manager, a une action connue sans lire le texte. Elles
+s'appliquent à la lecture, donc pareil à l'apprentissage de M8 et au brief.
 """
 
 from __future__ import annotations
@@ -25,7 +29,7 @@ CACHE_FILE_ENV = "ALLIANCE_QWEN_CACHE"
 # ceux de N (`prioriser_modele.json`, `prioriser_echelle.json`).
 MODEL_PATH = Path(__file__).parent / "ml" / "prioriser_qwen_modele.json"
 SCALE_PATH = Path(__file__).parent / "ml" / "prioriser_qwen_echelle.json"
-DEFAULT_CACHE = Path.home() / ".cache/alliance-briefing/qwen4/consigne_v2_integration_b7.jsonl"
+DEFAULT_CACHE = Path.home() / ".cache/alliance-briefing/qwen4/consigne_v4_integration_b7.jsonl"
 NAME = "Qwen4-35B-A3B"
 
 
@@ -66,8 +70,16 @@ class QwenAnswers:
     def get(self, cards: Sequence[dict]) -> list[dict | None]:
         """La réponse de chaque carte, None si elle n'a pas été calculée."""
         from packages.analyse.scoring.ml.qwen4_ab import card_key
+        from packages.analyse.scoring.ml.qwen4_final import regle
 
-        return [self.by_task.get(f"int-{card_key('', c)[:20]}") for c in cards]
+        out = []
+        for c in cards:
+            answer = self.by_task.get(f"int-{card_key('', c)[:20]}")
+            action = regle(c)
+            if answer is not None and action is not None:
+                answer = answer | {"action": action, "p_action": {action: 1.0}}
+            out.append(answer)
+        return out
 
 
 def _usable(p_action: object) -> bool:
