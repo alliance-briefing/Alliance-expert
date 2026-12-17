@@ -160,7 +160,7 @@ import re
 import sys
 import time
 import urllib.request
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from packages.analyse.scoring.ml import qwen4_ab as AB
@@ -175,6 +175,9 @@ SERIES |= {"V2_choix": "consigne_v2_choix", "V2_controle": "consigne_v2_controle
 SERIES |= {"V2_geles": "consigne_v2_geles"}
 # Garde-fous du contrôle avec V2 : mails français et phrases Parakweet déjà passées par B7.
 SERIES |= {"V2_fr": "consigne_v2_fr", "V2_pk": "consigne_v2_pk"}
+# V2 retenue seule (16/12) : les cartes du brief appris, déjà passées par B7, à repasser avec V2
+# pour brancher Qwen dans le brief ; groupes de AB.GROUPES dans leur ordre de priorité.
+SERIES |= {"V2_integration": "consigne_v2_integration"}
 TAILLE_V = 600
 TAILLE_R_ESSAI = 20
 SEUIL_R = 0.813
@@ -412,6 +415,8 @@ def classer_alerte(row: dict, args: argparse.Namespace, system: str) -> dict:
 def passer(cle: str, out: Path = AB.QWEN_DIR, **kwargs) -> dict:
     """Une passe d'un essai, reprise possible comme --classer ; sortie à part."""
     name = SERIES[cle]
+    if cle == "V2_integration":
+        return integrer(out=out, **kwargs)
     if cle in ("V1", "V2", "V2_choix", "V2_controle", "V2_geles", "V2_fr", "V2_pk"):
         return AB.classer(name, out=out, system=systeme(cle[:2]), **kwargs)
     if cle == "A":
@@ -420,6 +425,66 @@ def passer(cle: str, out: Path = AB.QWEN_DIR, **kwargs) -> dict:
         a["task_id"]: a for a in AB._read_jsonl(out / f"{AB.REGLAGE}_b7.jsonl") if "erreur" not in a
     }
     return AB.classer(name, out=out, system=systeme("R"), classify=classer_reflexion(b7), **kwargs)
+
+
+def exporter_integration(
+    out: Path = AB.QWEN_DIR, name: str = SERIES["V2_integration"]
+) -> list[dict]:
+    """La série d'intégration `name` : copie exacte de `integration.jsonl` (mêmes cartes, mêmes
+    identifiants que B7) ; jamais réécrite si elle a changé alors que des réponses existent."""
+    rows = AB._read_jsonl(out / f"{AB.INTEGRATION}.jsonl")
+    if not rows:
+        raise ValueError(f"{AB.INTEGRATION}.jsonl absent : lancer qwen4_ab --exporter-campus")
+    path, text = out / f"{name}.jsonl", AB._jsonl(rows)
+    changed = path.exists() and path.read_text(encoding="utf-8") != text
+    if changed and (out / f"{name}_b7.jsonl").exists():
+        raise ValueError(f"{path.name} a changé alors que des réponses existent")
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return rows
+
+
+def integrer(
+    out: Path = AB.QWEN_DIR,
+    minutes: float | None = None,
+    log: Callable[[str], None] = print,
+    name: str = SERIES["V2_integration"],
+    system: str | None = None,
+    ordre: Sequence[str] = AB.GROUPES,
+    **kwargs,
+) -> dict:
+    """V2 (ou `system`) sur les cartes de l'intégration, groupe par groupe dans l'`ordre` : chaque
+    groupe a sa passe et sa relance, et le suivant ne commence que si le groupe est complet
+    (réponse valide ou TENTATIVES tentatives) ; arrêt après `minutes`, reprise au lancement
+    suivant (les réponses sont écrites dès qu'elles arrivent)."""
+    exporter_integration(out, name)
+    groups: dict[str, list[str]] = {}
+    for g in AB._read_jsonl(out / f"{AB.INTEGRATION}_groupes.jsonl"):
+        groups.setdefault(g["groupe"], []).append(g["task_id"])
+    deadline = None if minutes is None else time.time() + minutes * 60
+    system = systeme("V2") if system is None else system
+    kw = {"out": out, "system": system, "log": log, "deadline": deadline} | kwargs
+    report: dict[str, dict] = {}
+    for group in ordre:
+        ids = groups.get(group, [])
+        summary: dict = {}
+        for _ in range(AB.TENTATIVES):
+            if deadline is not None and time.time() >= deadline:
+                break
+            summary = AB.classer(name, ids=ids, **kw)
+            if not summary["a_relancer"]:
+                break
+        valid, attempts = AB._etat(out / f"{name}_b7.jsonl")
+        left = sum(i not in valid and attempts[i] < AB.TENTATIVES for i in ids)
+        report[group] = {
+            "cartes": len(ids),
+            "valides": sum(i in valid for i in ids),
+            "a_relancer": left,
+        }
+        if left:
+            log(f"{group} incomplet ({left} cartes) : relancer la même commande pour continuer")
+            break
+    log(json.dumps(report, ensure_ascii=False))
+    return report
 
 
 MESURE_PATH = Path(__file__).with_name("qwen4_consignes.json")
@@ -505,10 +570,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         )
         return 0
+    if argv[:2] == ["--classer", "V2_integration"] and len(argv) <= 3:
+        report = integrer(minutes=float(argv[2]) if len(argv) == 3 else None)
+        return 1 if any(g["a_relancer"] for g in report.values()) else 0
     if len(argv) == 2 and argv[0] == "--classer" and argv[1] in SERIES:
         passer(argv[1], parallele=4 if argv[1].startswith("R") else AB.PARALLELE)
         return 0
-    print("usage : --exporter | --classer V1|V2|R_essai|R|A")
+    print(
+        "usage : --exporter | --exporter-v2 | --mesurer-v | --classer V1|V2|R_essai|R|A|"
+        "V2_choix|V2_controle|V2_geles|V2_fr|V2_pk | --classer V2_integration [minutes]"
+    )
     return 2
 
 
