@@ -106,8 +106,9 @@ pas de M8. Latence d'un brief entièrement en cache : 0,04 s (12 briefs, process
   confirmer. Un essai sur des journées simulées n'a pas été mené à son terme.
 - Les paires gelées ont été lues plusieurs fois le 17/12 (réponses B7, puis V4), pour rapport
   seulement : aucun choix n'en dépend.
-- Sans réponse en cache, un brief retombe sur N : la démo hors des 6 journées du lot 3 demande la
-  fin de la passe V4.
+- Les réponses V4 couvrent les 30 journées de démo, sauf quelques mails anciens hors des 6
+  journées du lot 3 (`mesure_brief_qwen --manquantes`), qui restent alors écartés. Toute autre
+  journée retombe sur N tant que ses réponses ne sont pas calculées.
 - Le serveur de l'école n'accepte que des données synthétiques ou publiques. Pour de vrais mails, il
   faut faire tourner Qwen chez l'entreprise et calculer les réponses avant le brief.
 - Les demandes ouvertes d'un client (« rappelez-moi ») restent classées après les tâches et les
