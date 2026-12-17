@@ -1,9 +1,9 @@
 {
  "jeu": "paires d'entraînement jugées par Claude, hors pli par métier",
  "reponses": "consigne_v4_integration_b7.jsonl",
- "reponses_sha256": "d42fdbafc0668449f561822a7c182f03aee9853640ab8a4019da0db2fe54286f",
+ "reponses_sha256": "8714487f49f79338bb48e5dce0ab4ec798c3c83e662a5f05186afd39b40fd9df",
  "modele": "prioriser_qwen_modele.json",
- "modele_sha256": "6b81c084feeb44b5e6aa1ce4cc6cf7923cef762e958a16bd53885044798d82f2",
+ "modele_sha256": "824ed3f5d9ff2d085e17dcb04314c7c75a25668a6a3b6a3539ed152197acf8ed",
  "variante": "sans_colonnes_douteuses",
  "validation_croisee": {
   "paires": 300,
@@ -406,11 +406,115 @@
  "jeux_geles": {
   "T-gen": {
    "serie": "m5-tgen-paires",
-   "non_mesure": "116 cartes sur 300 sans réponse dans consigne_v4_integration_b7.jsonl"
+   "paires": 150,
+   "paires_decidees": 139,
+   "accord_appris": 0.8345,
+   "accord_appris_ic95": [
+    0.777,
+    0.8923
+   ],
+   "accord_regles": 0.7446,
+   "egalites_des_regles": 23,
+   "ecart_appris_regles": 0.0899,
+   "ecart_appris_regles_ic95": [
+    0.0215,
+    0.1619
+   ],
+   "par_sources": {
+    "calendar / calendar": {
+     "paires": 2,
+     "appris": 0.5,
+     "regles": 0.5
+    },
+    "calendar / file": {
+     "paires": 2,
+     "appris": 1.0,
+     "regles": 1.0
+    },
+    "calendar / mail": {
+     "paires": 11,
+     "appris": 0.727,
+     "regles": 0.364
+    },
+    "calendar / task": {
+     "paires": 6,
+     "appris": 0.833,
+     "regles": 0.833
+    },
+    "file / mail": {
+     "paires": 12,
+     "appris": 0.917,
+     "regles": 0.458
+    },
+    "file / task": {
+     "paires": 9,
+     "appris": 1.0,
+     "regles": 1.0
+    },
+    "mail / mail": {
+     "paires": 43,
+     "appris": 0.93,
+     "regles": 0.767
+    },
+    "mail / task": {
+     "paires": 41,
+     "appris": 0.756,
+     "regles": 0.854
+    },
+    "task / task": {
+     "paires": 13,
+     "appris": 0.692,
+     "regles": 0.692
+    }
+   },
+   "accord_n": 0.8058,
+   "accord_n_ic95": [
+    0.7338,
+    0.8705
+   ],
+   "qwen_moins_n": {
+    "ecart": 0.0288,
+    "ic95": [
+     -0.0144,
+     0.0719
+    ]
+   }
   },
   "T-démo": {
    "serie": "m5-tdemo-paires",
-   "non_mesure": "75 cartes sur 80 sans réponse dans consigne_v4_integration_b7.jsonl"
+   "paires": 40,
+   "paires_decidees": 37,
+   "accord_appris": 0.5946,
+   "accord_appris_ic95": [
+    0.4324,
+    0.7297
+   ],
+   "accord_regles": 0.4595,
+   "egalites_des_regles": 22,
+   "ecart_appris_regles": 0.1351,
+   "ecart_appris_regles_ic95": [
+    -0.0274,
+    0.2838
+   ],
+   "par_sources": {
+    "mail / mail": {
+     "paires": 37,
+     "appris": 0.595,
+     "regles": 0.459
+    }
+   },
+   "accord_n": 0.7027,
+   "accord_n_ic95": [
+    0.5676,
+    0.8378
+   ],
+   "qwen_moins_n": {
+    "ecart": -0.1081,
+    "ic95": [
+     -0.2432,
+     0.027
+    ]
+   }
   }
  },
  "n_hors_pli": {

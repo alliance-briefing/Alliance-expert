@@ -21,6 +21,11 @@ Ce que le contrat A ne donne pas : la relation de chaque correspondant au manage
 de la persona (`persona_for`) : configurée pour les jeux de démo, sinon déduite (adresse du
 manager, domaine interne), sans hiérarchie ni clients.
 
+Compréhension par Qwen4 (`ALLIANCE_COMPRENDRE=qwen`, 17/12) : les réponses, calculées à
+l'avance, sont lues dans un cache (`comprendre_qwen.py`) et M8 est réappris dessus
+(`ml/prioriser_qwen.py`). Une carte sans réponse est notée par N ; sans N, le brief repasse aux
+règles ; chaque repli est annoncé.
+
 Choix du score (A/B, réunion du 14/10) : variable d'environnement `ALLIANCE_SCORE`,
 `regles` (défaut depuis la mesure de M9 du 25/11 : l'acceptation n'est pas atteinte sur le
 jeu de développement du lot 3) ou `appris`. Si un modèle manque ou échoue, le brief garde le score par règles et l'annonce dans
@@ -47,7 +52,6 @@ from typing import TYPE_CHECKING, Literal
 
 from contracts.models import Item
 from packages.analyse.aggregate.cases import Case
-from packages.analyse.clock import to_paris
 from packages.analyse.guard.injection import is_injection
 from packages.analyse.scoring import comprendre_qwen
 from packages.analyse.scoring.ml.noise import noise_reason
@@ -453,13 +457,10 @@ def on_brief(item: Item, now: datetime) -> bool:
 
 
 def qwen_window(item: Item, now: datetime, case: Sequence[Item], manager: str) -> bool:
-    """La fenêtre du brief noté par Qwen : celle de `on_brief`, avec deux corrections tirées de
-    l'audit du 17/12. Les réunions sont celles du jour (celles du lendemain prenaient des places
-    dans « À traiter »). Un mail lu reste candidat `OPEN_REQUEST` après sa réception, sauf si le
-    manager a répondu depuis dans le même fil : « lu » ne veut pas dire « traité » (guide du
-    lot 3) ; `QwenScorer` ne garde ensuite que ceux qui demandent une action."""
-    if item.source == "calendar":
-        return on_brief(item, now) and to_paris(item.start_at).date() == to_paris(now).date()
+    """La fenêtre du brief noté par Qwen : celle de `on_brief`, et un mail lu reste candidat
+    `OPEN_REQUEST` après sa réception, sauf si le manager a répondu depuis dans le même fil :
+    « lu » ne veut pas dire « traité » (guide du lot 3). `QwenScorer` ne garde ensuite que ceux
+    qui demandent une action."""
     if item.source != "mail" or on_brief(item, now):
         return on_brief(item, now)
     if not timedelta(0) <= now - item.created_at <= OPEN_REQUEST:

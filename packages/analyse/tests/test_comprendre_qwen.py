@@ -25,7 +25,7 @@ from packages.analyse.scoring.learned import (
 from packages.analyse.scoring.ml.prioriser import PRIORITY_NAMES
 from packages.analyse.scoring.ml.qwen4_ab import card_key
 from packages.analyse.scoring.ml.selection import CachedScorer
-from packages.analyse.tests.factories import OTHER_USER, USER, make_item
+from packages.analyse.tests.factories import OTHER_USER, USER
 from packages.analyse.tests.test_learned_in_brief import (
     CAMILLE,
     NOW,
@@ -380,19 +380,6 @@ def test_an_old_request_is_closed_by_the_manager_s_reply_or_by_time() -> None:
     assert not learned.qwen_window(ask, NOW, [ask, reply], CAMILLE)
     assert not learned.qwen_window(reply, NOW, [ask, reply], CAMILLE)
     assert not learned.qwen_window(too_old, NOW, [too_old], CAMILLE)
-
-
-def test_only_today_s_meetings_are_shown() -> None:
-    today, tomorrow = (
-        make_item(
-            "calendar", f"e{d}", start_at=f"2026-10-0{d}T15:00:00+02:00",
-            end_at=f"2026-10-0{d}T16:00:00+02:00",
-        )
-        for d in (7, 8)
-    )  # fmt: skip
-    assert learned.qwen_window(today, NOW, [today], CAMILLE)
-    assert learned.on_brief(tomorrow, NOW)
-    assert not learned.qwen_window(tomorrow, NOW, [tomorrow], CAMILLE)
 
 
 def _window_answer(item, action: str) -> dict:

@@ -1,6 +1,6 @@
 # Fiche du modèle de briefing (lot 2, M6 à M9)
 
-Version du 25/11/2026, limites mises à jour le 09/12 · référent : Théo Szappanyos · décisions : `docs/adr/0005-modele-multi-sources.md`
+Version du 25/11/2026, limites mises à jour le 09/12, section Qwen4 ajoutée le 17/12 · référent : Théo Szappanyos · décisions : `docs/adr/0005-modele-multi-sources.md`
 · plan et règles écrites avant chaque mesure : `packages/analyse/plan-modele.html` (§6, §11).
 
 ## À quoi il sert
@@ -49,6 +49,76 @@ brief : textes et actions recommandées ne reprennent que les titres.
 | brief, rappel des « doit figurer », lot 3 | 0,554 | règles 0,763 (−0,210, significatif) | **non** |
 | brief, « ne doit pas figurer » dans le top 3 | 1 annotation sur 8 | règles 0 | **non** |
 | latence par brief, processeur (30 journées de démo) | médiane 2,26 s, 95e centile **7,28 s**, max 10,35 s ; premier brief 2,77 s | règles : 0,01 s | ≤ 3 s : **non** pour le mode appris |
+
+## Compréhension par Qwen4 dans le brief (17/12)
+**En bref** : avec `ALLIANCE_COMPRENDRE=qwen`, Qwen4-35B-A3B remplace N à l'étage « comprendre »,
+et M8 est réappris sur ses réponses. Sur les 8 annotations du lot 3, ce brief bat le brief par
+règles. Il n'est pas le mode par défaut : il faut des réponses calculées à l'avance.
+
+### Ce qui change
+- **Comprendre** : consigne V4 et règles par source (`scoring/ml/qwen4_final.py`). Le brief lit
+  les réponses dans un cache (`ALLIANCE_QWEN_CACHE`), sans jamais appeler le serveur. La clé est
+  l'empreinte de la carte : une carte modifiée d'un mot n'a plus de réponse.
+- **Replis, toujours annoncés dans `warnings`** : carte sans réponse → N ; cache absent → N
+  partout ; N absent aussi → règles.
+- **Prioriser** : Bradley-Terry réappris sur les mêmes 300 paires (`prioriser_qwen.py`), sans deux
+  colonnes dont le poids ne reposait que sur 12 et 7 cartes sur 600.
+- **Fenêtre** : un mail lu reste candidat 7 jours (3 pour N) si Qwen y voit une demande et si le
+  manager n'a pas répondu dans le fil.
+- **Garde d'injection, pour tous les modes** : il n'attrapait que 2 des 9 injections de la démo, et
+  le brief pouvait mettre les autres en tête comme « alertes ». Il attrape les 9 (règle écrite
+  après les avoir lues) et les 125 du simulateur, sans faux positif sur 18 751 autres éléments
+  simulés. Les faux positifs sur de vrais mails ne sont pas mesurés.
+
+### Résultats
+Le brief, sur le jeu de développement du lot 3 (8 annotations, 6 journées de démo ; mesures
+d'`eval/metrics.py`, moyennes par annotation) :
+
+| mesure | règles | N | **Qwen V4** | Qwen − règles, IC 95 % |
+|---|---|---|---|---|
+| NDCG@5 | 0,291 | 0,409 | **0,537** | +0,246 [0,073 ; 0,422] |
+| rappel, 7 premières entrées | 0,250 | 0,554 | **0,745** | +0,495 [0,257 ; 0,732] |
+| précision, 7 premières entrées | 0,214 | 0,411 | **0,554** | +0,339 [0,206 ; 0,469] |
+| rappel, tout le brief | 0,763 (12,4 entrées) | 0,554 (7) | 0,745 (7) | −0,019 [−0,177 ; 0,083] |
+| annotations avec un « ne doit pas figurer » dans le top 3 | 0 sur 8 | 1 | 1 | |
+
+- L'intervalle rééchantillonne les 6 journées. Les chiffres de N diffèrent de ceux du 25/11 à
+  cause du nouveau garde et du départage des égalités par l'heure.
+- Part de la fenêtre : sans elle, Qwen fait 0,474 de NDCG@5 (+0,183 [−0,071 ; 0,417], non
+  significatif) et 0,709 de rappel sur 7 entrées.
+- L'élément « à exclure » du top 3 est un dossier sur lequel les deux annotateurs du 09/10 ne
+  sont pas d'accord.
+
+La priorité (M8), accord sur les paires départagées :
+
+| jeu | Qwen V4 | N | règles | Qwen − N, IC 95 % |
+|---|---|---|---|---|
+| entraînement jugé par Claude, hors pli (180) | 0,900 | 0,928 | 0,722 | −0,028 [−0,078 ; 0,022] |
+| T-gen gelé, jugé par Théo (139) | **0,835** | 0,806 | 0,745 | +0,029 [−0,014 ; 0,072] |
+| T-démo gelé, jugé par Théo (37) | 0,595 | 0,703 | 0,460 | −0,108 [−0,243 ; 0,027] |
+
+Aucun écart à N n'est significatif : le gain du brief vient de la compréhension et de la fenêtre,
+pas de M8. Latence d'un brief entièrement en cache : 0,04 s (12 briefs, processeur), N n'étant pas chargé.
+
+### Limites
+- **Les journées du lot 3 ont servi au diagnostic** : la fenêtre et le garde ont été corrigés en
+  les regardant. Le gain est donc optimiste ; il faut l'annotation de nouvelles journées pour le
+  confirmer. Un essai sur des journées simulées n'a pas été mené à son terme.
+- Les paires gelées ont été lues plusieurs fois le 17/12 (réponses B7, puis V4), pour rapport
+  seulement : aucun choix n'en dépend.
+- Sans réponse en cache, un brief retombe sur N : la démo hors des 6 journées du lot 3 demande la
+  fin de la passe V4.
+- Le serveur de l'école n'accepte que des données synthétiques ou publiques. Pour de vrais mails, il
+  faut faire tourner Qwen chez l'entreprise et calculer les réponses avant le brief.
+- Les demandes ouvertes d'un client (« rappelez-moi ») restent classées après les tâches et les
+  réunions du jour : principal manque restant (5 des 12 éléments attendus absents).
+
+### Reproduire
+```bash
+uv run python -m packages.analyse.scoring.ml.mesure_brief_qwen --manquantes        # cartes sans réponse
+uv run python -m packages.analyse.scoring.ml.prioriser_qwen --apprendre            # M8 sur Qwen
+uv run python -m packages.analyse.scoring.ml.mesure_brief_qwen --mesurer --rapport # tableau du brief
+```
 
 ## Limites et biais connus
 - **Décalage de domaine** : le modèle apprend sur un simulateur. La compréhension passe de 0,85

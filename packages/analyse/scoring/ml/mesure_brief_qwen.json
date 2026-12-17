@@ -1,0 +1,360 @@
+{
+ "cache": "consigne_v4_integration_b7.jsonl",
+ "annotations": 8,
+ "journees": 6,
+ "briefs": {
+  "regles": {
+   "ndcg5": 0.2908,
+   "rappel7": 0.25,
+   "precision7": 0.2143,
+   "ndcg7_m9": 0.2746,
+   "rappel_m9": 0.7634,
+   "entrees": 12.4,
+   "annotations_avec_faute_top3": 0,
+   "fautes": 1,
+   "warnings": [],
+   "par_annotation": {
+    "2026-10-05.davy-junior.json": {
+     "ndcg5": 0.628,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.76,
+     "rappel_m9": 0.571,
+     "entrees": 11
+    },
+    "2026-10-08.guillaume-carrier.json": {
+     "ndcg5": 0.0,
+     "rappel7": 0.0,
+     "precision7": 0.0,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.0,
+     "rappel_m9": 1.0,
+     "entrees": 13
+    },
+    "2026-10-09.davy-junior.json": {
+     "ndcg5": 0.0,
+     "rappel7": 0.0,
+     "precision7": 0.0,
+     "fautes_top3": 0,
+     "fautes": 1,
+     "ndcg7_m9": 0.0,
+     "rappel_m9": 0.5,
+     "entrees": 12
+    },
+    "2026-10-09.guillaume-carrier.json": {
+     "ndcg5": 0.0,
+     "rappel7": 0.0,
+     "precision7": 0.0,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.0,
+     "rappel_m9": 0.75,
+     "entrees": 12
+    },
+    "2026-10-12.guillaume-carrier.json": {
+     "ndcg5": 0.084,
+     "rappel7": 0.4,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.036,
+     "rappel_m9": 1.0,
+     "entrees": 14
+    },
+    "2026-10-13.davy-junior.json": {
+     "ndcg5": 0.381,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.265,
+     "rappel_m9": 0.857,
+     "entrees": 15
+    },
+    "2026-10-15.davy-junior.json": {
+     "ndcg5": 0.717,
+     "rappel7": 0.6,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.784,
+     "rappel_m9": 1.0,
+     "entrees": 11
+    },
+    "2026-10-15.guillaume-carrier.json": {
+     "ndcg5": 0.517,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.352,
+     "rappel_m9": 0.429,
+     "entrees": 11
+    }
+   }
+  },
+  "N": {
+   "ndcg5": 0.4087,
+   "rappel7": 0.5536,
+   "precision7": 0.4107,
+   "ndcg7_m9": 0.3917,
+   "rappel_m9": 0.5536,
+   "entrees": 7.0,
+   "annotations_avec_faute_top3": 1,
+   "fautes": 23,
+   "ecart_regles_ic95": {
+    "ndcg5": [
+     0.1179,
+     [
+      -0.1009,
+      0.3313
+     ]
+    ],
+    "rappel7": [
+     0.3036,
+     [
+      0.0238,
+      0.5716
+     ]
+    ],
+    "precision7": [
+     0.1964,
+     [
+      0.0159,
+      0.3651
+     ]
+    ],
+    "ndcg7_m9": [
+     0.1171,
+     [
+      -0.2291,
+      0.4633
+     ]
+    ],
+    "rappel_m9": [
+     -0.2098,
+     [
+      -0.4265,
+      -0.01
+     ]
+    ]
+   },
+   "warnings": [],
+   "par_annotation": {
+    "2026-10-05.davy-junior.json": {
+     "ndcg5": 0.469,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.303,
+     "rappel_m9": 0.429,
+     "entrees": 7
+    },
+    "2026-10-08.guillaume-carrier.json": {
+     "ndcg5": 0.235,
+     "rappel7": 0.5,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.419,
+     "rappel_m9": 0.5,
+     "entrees": 7
+    },
+    "2026-10-09.davy-junior.json": {
+     "ndcg5": 0.503,
+     "rappel7": 0.75,
+     "precision7": 0.429,
+     "fautes_top3": 1,
+     "fautes": 1,
+     "ndcg7_m9": 0.617,
+     "rappel_m9": 0.75,
+     "entrees": 7
+    },
+    "2026-10-09.guillaume-carrier.json": {
+     "ndcg5": 0.211,
+     "rappel7": 0.75,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.431,
+     "rappel_m9": 0.75,
+     "entrees": 7
+    },
+    "2026-10-12.guillaume-carrier.json": {
+     "ndcg5": 0.475,
+     "rappel7": 0.4,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.57,
+     "rappel_m9": 0.4,
+     "entrees": 7
+    },
+    "2026-10-13.davy-junior.json": {
+     "ndcg5": 0.593,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 8,
+     "ndcg7_m9": 0.387,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-15.davy-junior.json": {
+     "ndcg5": 0.443,
+     "rappel7": 0.6,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 7,
+     "ndcg7_m9": 0.288,
+     "rappel_m9": 0.6,
+     "entrees": 7
+    },
+    "2026-10-15.guillaume-carrier.json": {
+     "ndcg5": 0.34,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 7,
+     "ndcg7_m9": 0.117,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    }
+   }
+  },
+  "Qwen": {
+   "ndcg5": 0.5366,
+   "rappel7": 0.7446,
+   "precision7": 0.5536,
+   "ndcg7_m9": 0.5417,
+   "rappel_m9": 0.7446,
+   "entrees": 7.0,
+   "annotations_avec_faute_top3": 1,
+   "fautes": 1,
+   "ecart_regles_ic95": {
+    "ndcg5": [
+     0.2458,
+     [
+      0.0726,
+      0.4217
+     ]
+    ],
+    "rappel7": [
+     0.4946,
+     [
+      0.2571,
+      0.7321
+     ]
+    ],
+    "precision7": [
+     0.3393,
+     [
+      0.2063,
+      0.4694
+     ]
+    ],
+    "ndcg7_m9": [
+     0.2671,
+     [
+      0.0063,
+      0.5021
+     ]
+    ],
+    "rappel_m9": [
+     -0.0187,
+     [
+      -0.1765,
+      0.0833
+     ]
+    ]
+   },
+   "warnings": [],
+   "par_annotation": {
+    "2026-10-05.davy-junior.json": {
+     "ndcg5": 0.694,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.891,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-08.guillaume-carrier.json": {
+     "ndcg5": 0.444,
+     "rappel7": 1.0,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.547,
+     "rappel_m9": 1.0,
+     "entrees": 7
+    },
+    "2026-10-09.davy-junior.json": {
+     "ndcg5": 0.45,
+     "rappel7": 0.75,
+     "precision7": 0.429,
+     "fautes_top3": 1,
+     "fautes": 1,
+     "ndcg7_m9": 0.539,
+     "rappel_m9": 0.75,
+     "entrees": 7
+    },
+    "2026-10-09.guillaume-carrier.json": {
+     "ndcg5": 0.341,
+     "rappel7": 0.75,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.466,
+     "rappel_m9": 0.75,
+     "entrees": 7
+    },
+    "2026-10-12.guillaume-carrier.json": {
+     "ndcg5": 0.621,
+     "rappel7": 0.6,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.647,
+     "rappel_m9": 0.6,
+     "entrees": 7
+    },
+    "2026-10-13.davy-junior.json": {
+     "ndcg5": 0.549,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.382,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-15.davy-junior.json": {
+     "ndcg5": 0.77,
+     "rappel7": 1.0,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.656,
+     "rappel_m9": 1.0,
+     "entrees": 7
+    },
+    "2026-10-15.guillaume-carrier.json": {
+     "ndcg5": 0.424,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.206,
+     "rappel_m9": 0.429,
+     "entrees": 7
+    }
+   }
+  }
+ }
+}

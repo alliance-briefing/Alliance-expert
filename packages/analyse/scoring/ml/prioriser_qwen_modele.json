@@ -52,7 +52,7 @@
  "paires": 300,
  "comprendre": "Qwen4-35B-A3B",
  "reponses": "consigne_v4_integration_b7.jsonl",
- "reponses_sha256": "d42fdbafc0668449f561822a7c182f03aee9853640ab8a4019da0db2fe54286f",
+ "reponses_sha256": "8714487f49f79338bb48e5dce0ab4ec798c3c83e662a5f05186afd39b40fd9df",
  "variante": "sans_colonnes_douteuses",
  "colonnes_ecartees": [
   "tache:echeance_aujourdhui",
