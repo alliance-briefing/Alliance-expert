@@ -109,10 +109,15 @@ def generate_brief(
     # gardent le score par règles. Repli annoncé si le modèle manque.
     learned: dict[str, CaseScore] = {}
     learned_mode = False  # score appris actif (même sans élément à noter ce jour-là)
+    llm, llm_version = GENERATOR, None  # qui a noté : N, sauf si la journée notée dit Qwen
     if _now:
         scored, unavailable = learned_case_scores(cases, mine, user, _now, scorer)
         learned_mode = scored is not None
         learned = scored or {}
+        llm = getattr(scored, "generator", GENERATOR)
+        llm_version = getattr(scored, "version", None) or next(
+            (s.model for s in learned.values()), None
+        )
         if unavailable:
             warnings.append(unavailable)
     case_scores.update({case_id: (s.score, s.reasons) for case_id, s in learned.items()})
@@ -161,12 +166,7 @@ def generate_brief(
         generated_at=to_paris(now or datetime.now(PARIS)),
         # « rules » quand le score appris n'est pas utilisé (repli, ALLIANCE_SCORE).
         generator=(
-            Generator(
-                llm=GENERATOR,
-                llm_version=next(iter(learned.values())).model if learned else None,
-            )
-            if learned_mode
-            else Generator(llm="rules")
+            Generator(llm=llm, llm_version=llm_version) if learned_mode else Generator(llm="rules")
         ),
         sections=sections,
         stats=Stats(
@@ -197,13 +197,21 @@ def _learned_sections(
     """Le brief appris (M9) : les affaires notées par M8, alertes en tête puis par score ; une
     affaire entre si son score atteint SELECT_THRESHOLD, avec au moins SELECT_MIN et au plus
     SELECT_LIMIT entrées. La section suit l'élément qui porte le score."""
-    ranked = sorted(learned.items(), key=lambda kv: (not kv[1].alert, -kv[1].score, kv[0]))
+    by_id = {item.item_id: item for case in case_of.values() for item in case.items}
+
+    def order(scored: tuple[str, CaseScore]) -> tuple[bool, int, float, str]:
+        # À score égal (fréquent entre réunions), ce qui vient en premier dans la journée.
+        case_id, s = scored
+        best = by_id[s.best_item_id]
+        due = best.start_at or best.due_at
+        return (not s.alert, -s.score, due.timestamp() if due else float("inf"), case_id)
+
+    ranked = sorted(learned.items(), key=order)
     chosen = [
         case_id
         for n, (case_id, s) in enumerate(ranked)
         if s.alert or s.score >= select[0] or n < SELECT_MIN
     ][: select[1]]
-    by_id = {item.item_id: item for case in case_of.values() for item in case.items}
     # Une alerte tenue en tête prend la priorité maximale : le contrat B veut des scores qui
     # décroissent avec le rang, et c'est bien la priorité qu'on lui donne.
     case_scores = dict(case_scores)

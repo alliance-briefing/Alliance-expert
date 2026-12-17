@@ -25,6 +25,12 @@ Choix du score (A/B, réunion du 14/10) : variable d'environnement `ALLIANCE_SCO
 `regles` (défaut depuis la mesure de M9 du 25/11 : l'acceptation n'est pas atteinte sur le
 jeu de développement du lot 3) ou `appris`. Si un modèle manque ou échoue, le brief garde le score par règles et l'annonce dans
 un warning : il ne casse jamais.
+
+Choix de la compréhension : `ALLIANCE_COMPRENDRE`, `n` (défaut) ou `qwen`, qui active le score
+appris si `ALLIANCE_SCORE` n'est pas défini (`regles` écrit explicitement reste prioritaire).
+Avec `qwen`, chaque carte est notée d'après la réponse de Qwen calculée à l'avance
+(`comprendre_qwen.py`), avec ses propres poids et sa propre échelle ; une carte sans réponse
+est notée par N. Repli, toujours annoncé : Qwen, puis N, puis les règles.
 """
 
 from __future__ import annotations
@@ -32,18 +38,23 @@ from __future__ import annotations
 import json
 import os
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from functools import cache
+from functools import cache, lru_cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from contracts.models import Item
 from packages.analyse.aggregate.cases import Case
+from packages.analyse.clock import to_paris
 from packages.analyse.guard.injection import is_injection
+from packages.analyse.scoring import comprendre_qwen
 from packages.analyse.scoring.ml.noise import noise_reason
 
 if TYPE_CHECKING:
+    import numpy as np
+
     from packages.analyse.rag.embeddings import Embedder
     from packages.analyse.scoring.ml.annoter import Viewpoint
     from packages.analyse.scoring.ml.comprendre import Reference
@@ -55,10 +66,16 @@ SCORE_ENV = "ALLIANCE_SCORE"
 DEFAULT_MODE = "regles"
 CACHE_ENV = "FASTEMBED_CACHE_PATH"  # dossier du modèle (rempli à la construction de l'image)
 RECENT = timedelta(days=3)
+# Fenêtre de Qwen : un mail lu reste candidat une semaine, s'il demande encore une action.
+OPEN_REQUEST = timedelta(days=7)
+DEMANDS = ("decider", "faire", "repondre", "preparer", "relire")
 MAX_REASONS = 3
 UNAVAILABLE = "score appris indisponible ({}) : score par règles"
 # generator.llm d'un brief noté par le score appris ; l'interface affiche « par le modèle … ».
 GENERATOR = "MiniLM (score de priorité appris)"
+UNDERSTANDING_ENV = "ALLIANCE_COMPRENDRE"
+QWEN_GENERATOR = f"{comprendre_qwen.NAME} (score de priorité appris)"
+QWEN_UNAVAILABLE = "réponses de Qwen indisponibles ({}) : repli sur N"
 
 # Relation d'un correspondant, telle que la carte l'écrit et que la fiche la relit
 # (`comprendre.relation`), d'après le type d'expéditeur de la persona.
@@ -109,6 +126,29 @@ class CaseScore:
     alert: bool = False  # un élément de l'affaire est une alerte pour N (probabilité ≥ 0,5)
 
 
+class ScoredDay(dict[str, CaseScore]):
+    """Les scores d'une journée, avec ce que le brief doit en dire. Un dict, pour que tout ce
+    qui lit ou garde en mémoire les scores (`selection.CachedScorer`) marche sans rien savoir ;
+    porté par le résultat et non par le scoreur, que plusieurs requêtes partagent."""
+
+    generator = GENERATOR
+    version: str | None = None
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CardScore:
+    """Score d'un élément : `raw` ne se compare qu'entre cartes notées par le même modèle,
+    `on_100` (centile des mêmes cartes d'entraînement) entre N et Qwen aussi."""
+
+    raw: float
+    on_100: float
+    reasons: list[str]
+    model: str
+    action: str
+    alert: bool
+
+
 class LearnedScorer:
     """Note les affaires avec le score de priorité de M8. Modèles chargés une fois."""
 
@@ -139,74 +179,251 @@ class LearnedScorer:
 
         `items` : tous les items de l'utilisateur (contexte des cartes) ; aucun autre.
         """
+        to_score, elements, cards = brief_cards(cases, items, user, now)
+        if not elements:
+            return {}
+        scored = dict(zip((i.item_id for i in elements), self.score_cards(cards), strict=True))
+        return best_of_cases(cases, to_score, scored)
+
+    def score_cards(self, cards: Sequence[dict]) -> list[CardScore]:
+        """Le score de chaque carte, d'après la compréhension N."""
         import numpy as np
 
         from packages.analyse.scoring.ml import comprendre, prioriser
 
-        to_score, elements, cards = brief_cards(cases, items, user, now)
-        if not elements:
-            return {}
         u = self.understanding
         X = comprendre.design(cards, self.embedder, u.fiche, None, u.texte)
         signals = np.array([prioriser.card_signals(c) for c in cards])
         F = np.hstack([signals, prioriser.n_columns(u.models, X)])
-        raw = prioriser.model_score(self.priority, F)
-        on_100 = prioriser.to_100(raw, self.scale)
         actions = comprendre.TARGETS["action"]
         predicted = u.models["action"].proba(X).argmax(axis=1)
         alerts = u.models["alerte"].proba(X)[:, comprendre.TARGETS["alerte"].index("oui")] >= 0.5
-        row = {item.item_id: n for n, item in enumerate(elements)}
+        return _card_scores(
+            F,
+            self.priority,
+            self.scale,
+            self.embedder.name,
+            [actions[int(n)] for n in predicted],
+            [bool(a) for a in alerts],
+        )
 
-        out = {}
-        for case in cases:
-            if not to_score[case.case_id]:
-                continue
-            # Meilleur élément ; à score égal, le plus petit item_id (déterministe).
-            best = min(to_score[case.case_id], key=lambda i: (-raw[row[i.item_id]], i.item_id))
-            n = row[best.item_id]
-            out[case.case_id] = CaseScore(
-                round(float(on_100[n])),
-                self.reasons(F[n]),
-                best.item_id,
-                self.embedder.name,
-                actions[int(predicted[n])],
-                any(bool(alerts[row[i.item_id]]) for i in to_score[case.case_id]),
-            )
-        return out
 
-    def reasons(self, fiche: Sequence[float]) -> list[str]:
-        """Les plus fortes contributions positives de la fiche, en clair (Bradley-Terry)."""
+class QwenScorer:
+    """Note les affaires d'après les réponses de Qwen ; N note les cartes sans réponse."""
+
+    def __init__(
+        self,
+        answers: comprendre_qwen.QwenAnswers,
+        priority: dict,
+        scale: Sequence[float],
+        fallback: Callable[[], LearnedScorer],
+    ) -> None:
+        """`fallback` construit N : appelé seulement s'il manque une réponse, pour qu'un brief
+        entièrement en cache ne charge aucun modèle d'embeddings."""
         from packages.analyse.scoring.ml.prioriser import PRIORITY_NAMES
 
-        if self.priority.get("modele") != "bradley-terry":
-            return []
-        contributions = sorted(
-            (
-                (w * v, name)
-                for name, w, v in zip(PRIORITY_NAMES, self.priority["poids"], fiche, strict=True)
-                if name in REASONS and w * v > 0 and (not name.startswith("N:") or v >= 0.5)
-            ),
-            key=lambda x: (-x[0], x[1]),
+        # Des poids appris sur d'autres colonnes donneraient un score faux sans erreur.
+        if priority["modele"] != "bradley-terry" or tuple(priority["noms"]) != PRIORITY_NAMES:
+            raise ValueError("poids de Qwen appris sur une autre fiche de priorité")
+        if len(priority["poids"]) != len(PRIORITY_NAMES) or not scale:
+            raise ValueError("poids ou échelle de Qwen incomplets")
+        self.answers, self.priority, self.scale = answers, priority, scale
+        self.fallback = fallback
+
+    @classmethod
+    def load(cls, path: Path, fallback: Callable[[], LearnedScorer]) -> QwenScorer:
+        """Les réponses de `path`, avec les poids et l'échelle appris sur Qwen."""
+        return cls(
+            comprendre_qwen.QwenAnswers(path),
+            json.loads(comprendre_qwen.MODEL_PATH.read_text(encoding="utf-8")),
+            json.loads(comprendre_qwen.SCALE_PATH.read_text(encoding="utf-8"))["centiles"],
+            fallback,
         )
-        return [REASONS[name] for _, name in contributions][:MAX_REASONS]
+
+    def score_cases(
+        self, cases: Sequence[Case], items: Sequence[Item], user: str, now: datetime
+    ) -> ScoredDay:
+        """Comme `LearnedScorer.score_cases`, avec les warnings et le libellé de la journée."""
+        to_score, elements, cards = brief_cards(cases, items, user, now, shown=qwen_window)
+        to_score, elements, cards = self._open_requests(to_score, elements, cards, now)
+        ids = [i.item_id for i in elements]
+        warnings: list[str] = []
+        scored: dict[str, CardScore] = {}
+        try:
+            answers = dict(zip(ids, self.answers.get(cards), strict=True))
+            known = [n for n, i in enumerate(ids) if answers[i] is not None]
+            if known:
+                notes = self.score_cards(
+                    [cards[n] for n in known], [answers[ids[n]] for n in known]
+                )
+                scored = {ids[n]: note for n, note in zip(known, notes, strict=True)}
+        except Exception as error:  # noqa: BLE001 — réponse au mauvais format : N note tout
+            warnings.append(QWEN_UNAVAILABLE.format(type(error).__name__))
+        by_qwen = bool(scored) or not ids  # une journée sans élément à noter n'est pas un repli
+        missing = [n for n, i in enumerate(ids) if i not in scored]
+        if missing:
+            note = f"{_plural(len(missing))} sur {len(ids)} sans réponse de Qwen"
+            try:
+                notes = self.fallback().score_cards([cards[n] for n in missing])
+            except Exception as error:
+                # Pas de brief où des éléments manquent en silence : tout passe aux règles.
+                raise PartialAnswers(f"{note}, et N en échec, {type(error).__name__}") from error
+            scored |= {ids[n]: s for n, s in zip(missing, notes, strict=True)}
+            if not warnings:
+                warnings.append(f"{note} : notée{'s' if len(missing) > 1 else ''} par N")
+
+        day = ScoredDay(best_of_cases(cases, to_score, scored))
+        day.warnings = tuple(warnings)
+        if by_qwen:
+            day.generator = QWEN_GENERATOR
+            day.version = comprendre_qwen.NAME if day else None
+        return day
+
+    def _open_requests(
+        self,
+        to_score: dict[str, list[Item]],
+        elements: list[Item],
+        cards: list[dict],
+        now: datetime,
+    ) -> tuple[dict[str, list[Item]], list[Item], list[dict]]:
+        """Sans les mails déjà lus et anciens où Qwen ne voit pas de demande. Sans réponse de
+        Qwen non plus : N se trompe trop sur la démo pour rouvrir un mail que l'utilisateur a
+        déjà lu, et l'ancienne fenêtre l'écartait de toute façon."""
+        old = [n for n, i in enumerate(elements) if i.source == "mail" and not on_brief(i, now)]
+        try:
+            answers = self.answers.get([cards[n] for n in old])
+        except Exception:  # noqa: BLE001 — cache illisible : le repli suit, sans ces mails
+            answers = [None] * len(old)
+        dropped = {
+            elements[n].item_id
+            for n, a in zip(old, answers, strict=True)
+            if a is None or a["action"] not in DEMANDS
+        }
+        kept = [n for n, i in enumerate(elements) if i.item_id not in dropped]
+        return (
+            {c: [i for i in its if i.item_id not in dropped] for c, its in to_score.items()},
+            [elements[n] for n in kept],
+            [cards[n] for n in kept],
+        )
+
+    def score_cards(self, cards: Sequence[dict], answers: Sequence[dict]) -> list[CardScore]:
+        """Le score de chaque carte d'après sa réponse (jamais `brut`, qui n'entre pas au brief)."""
+        import numpy as np
+
+        from packages.analyse.scoring.ml import prioriser
+
+        signals = np.array([prioriser.card_signals(c) for c in cards])
+        return _card_scores(
+            np.hstack([signals, comprendre_qwen.qwen_columns(answers)]),
+            self.priority,
+            self.scale,
+            comprendre_qwen.NAME,
+            [a["action"] for a in answers],
+            [a["alerte"] == "oui" for a in answers],
+        )
+
+
+class PartialAnswers(RuntimeError):
+    """Des cartes sans réponse de Qwen, et N indisponible : le message va dans le warning."""
+
+
+def _plural(n: int) -> str:
+    return f"{n} carte{'s' if n > 1 else ''}"
+
+
+def _card_scores(
+    F: np.ndarray,
+    priority: dict,
+    scale: Sequence[float],
+    model: str,
+    actions: Sequence[str],
+    alerts: Sequence[bool],
+) -> list[CardScore]:
+    """Les scores des fiches `F` (une ligne par carte) avec les poids et l'échelle donnés."""
+    from packages.analyse.scoring.ml import prioriser
+
+    raw = prioriser.model_score(priority, F)
+    on_100 = prioriser.to_100(raw, scale)
+    return [
+        CardScore(float(r), float(s), _reasons(priority, fiche), model, action, alert)
+        for r, s, fiche, action, alert in zip(raw, on_100, F, actions, alerts, strict=True)
+    ]
+
+
+def _reasons(priority: dict, fiche: Sequence[float]) -> list[str]:
+    """Les plus fortes contributions positives de la fiche, en clair (Bradley-Terry)."""
+    from packages.analyse.scoring.ml.prioriser import PRIORITY_NAMES
+
+    if priority.get("modele") != "bradley-terry":
+        return []
+    contributions = sorted(
+        (
+            (w * v, name)
+            for name, w, v in zip(PRIORITY_NAMES, priority["poids"], fiche, strict=True)
+            if name in REASONS and w * v > 0 and (not name.startswith("N:") or v >= 0.5)
+        ),
+        key=lambda x: (-x[0], x[1]),
+    )
+    return [REASONS[name] for _, name in contributions][:MAX_REASONS]
+
+
+def best_of_cases(
+    cases: Sequence[Case], to_score: dict[str, list[Item]], scored: dict[str, CardScore]
+) -> dict[str, CaseScore]:
+    """Chaque affaire prend le score de son meilleur élément ; à score égal, le plus petit
+    item_id (déterministe). Le score brut départage (il ne sature pas à 100), sauf dans une
+    journée mixte, où seul le score 0-100 se compare entre N et Qwen."""
+    mixed = len({s.model for s in scored.values()}) > 1
+    out = {}
+    for case in cases:
+        elements = to_score[case.case_id]
+        if not elements:
+            continue
+        best_id = min(
+            (i.item_id for i in elements),
+            key=lambda i: (-(scored[i].on_100 if mixed else scored[i].raw), i),
+        )
+        best = scored[best_id]
+        out[case.case_id] = CaseScore(
+            round(best.on_100),
+            best.reasons,
+            best_id,
+            best.model,
+            best.action,
+            any(scored[i.item_id].alert for i in elements),
+        )
+    return out
 
 
 def brief_cards(
-    cases: Sequence[Case], items: Sequence[Item], user: str, now: datetime
+    cases: Sequence[Case],
+    items: Sequence[Item],
+    user: str,
+    now: datetime,
+    shown: Callable[[Item, datetime, Sequence[Item], str], bool] | None = None,
 ) -> tuple[dict[str, list[Item]], list[Item], list[dict]]:
     """Les éléments notés de chaque affaire, et les cartes de ces éléments (ordre des item_id),
-    exactement comme la compréhension les lit au brief : seulement les items de `user`."""
+    exactement comme la compréhension les lit au brief : seulement les items de `user`.
+    `shown` : la fenêtre, `on_brief` par défaut (N) ou `qwen_window`."""
     from packages.analyse.scoring.ml.annoter import card
 
     mine = [item for item in items if item.owner_user_id == user]
     known = [item for item in mine if item.created_at <= now]
     vp = viewpoint_for(persona_for(user, mine), mine, now)
+
+    def in_window(item: Item, case: Case) -> bool:
+        return (
+            on_brief(item, now)
+            if shown is None
+            else shown(item, now, case.items, vp.manager_email.lower())
+        )
+
     to_score = {
         case.case_id: [
             i
             for i in case.items
             if i.owner_user_id == user
-            and on_brief(i, now)
+            and in_window(i, case)
             and not is_injection(i)
             and noise_reason(i) is None
         ]
@@ -233,6 +450,32 @@ def on_brief(item: Item, now: datetime) -> bool:
         )
     stamp = item.updated_at if item.source == "file" else item.created_at
     return item.is_read is False or now - stamp <= RECENT
+
+
+def qwen_window(item: Item, now: datetime, case: Sequence[Item], manager: str) -> bool:
+    """La fenêtre du brief noté par Qwen : celle de `on_brief`, avec deux corrections tirées de
+    l'audit du 17/12. Les réunions sont celles du jour (celles du lendemain prenaient des places
+    dans « À traiter »). Un mail lu reste candidat `OPEN_REQUEST` après sa réception, sauf si le
+    manager a répondu depuis dans le même fil : « lu » ne veut pas dire « traité » (guide du
+    lot 3) ; `QwenScorer` ne garde ensuite que ceux qui demandent une action."""
+    if item.source == "calendar":
+        return on_brief(item, now) and to_paris(item.start_at).date() == to_paris(now).date()
+    if item.source != "mail" or on_brief(item, now):
+        return on_brief(item, now)
+    if not timedelta(0) <= now - item.created_at <= OPEN_REQUEST:
+        return False
+    sent_by_manager = any(
+        p.role == "from" and p.email.lower() == manager for p in item.participants
+    )
+    answered = any(
+        other.source == "mail"
+        and item.thread_id is not None
+        and other.thread_id == item.thread_id
+        and item.created_at < other.created_at <= now
+        and any(p.role == "from" and p.email.lower() == manager for p in other.participants)
+        for other in case
+    )
+    return not sent_by_manager and not answered
 
 
 def viewpoint_for(persona: Persona, items: Sequence[Item], now: datetime) -> Viewpoint:
@@ -272,7 +515,28 @@ def persona_for(user: str, items: Sequence[Item]) -> Persona:
 
 @cache
 def _default_scorer() -> LearnedScorer:
+    """N, chargé une fois : ne dépend d'aucun fichier qui change, et sert aussi de repli à Qwen."""
     return LearnedScorer()
+
+
+@lru_cache(maxsize=1)  # le fichier grossit pendant une passe : ne garder que sa dernière version
+def _qwen_scorer(path: Path, mtime_ns: int, size: int) -> QwenScorer:
+    """Le scoreur Qwen de ce fichier, relu dès que sa date ou sa taille change."""
+    return QwenScorer.load(path, lambda: _default_scorer())
+
+
+def understanding_mode() -> tuple[str, str | None]:
+    """(`n` ou `qwen`, warning si la valeur de `ALLIANCE_COMPRENDRE` est inconnue)."""
+    value = os.environ.get(UNDERSTANDING_ENV, "").strip().lower() or "n"
+    if value in ("n", "qwen"):
+        return value, None
+    return "n", f"{UNDERSTANDING_ENV}={value!r} inconnu (attendu : n ou qwen) : compréhension par N"
+
+
+def _current_qwen() -> QwenScorer:
+    path = comprendre_qwen.cache_file()
+    stat = path.stat()
+    return _qwen_scorer(path, stat.st_mtime_ns, stat.st_size)
 
 
 def learned_case_scores(
@@ -280,26 +544,47 @@ def learned_case_scores(
     items: Sequence[Item],
     user: str,
     now: datetime,
-    scorer: LearnedScorer | Literal["auto"] | None = "auto",
+    scorer: LearnedScorer | QwenScorer | Literal["auto"] | None = "auto",
 ) -> tuple[dict[str, CaseScore] | None, str | None]:
-    """(scores appris, warning éventuel). `scorer` : "auto" (selon `ALLIANCE_SCORE`),
-    None (score par règles seul) ou un scorer donné (tests). Les scores valent None quand le
+    """(scores appris, warning éventuel). `scorer` : "auto" (selon `ALLIANCE_SCORE` et
+    `ALLIANCE_COMPRENDRE`), None (score par règles seul) ou un scorer donné (tests). Les scores valent None quand le
     score appris n'est pas utilisé (règles demandées, ou repli sur erreur) et {} quand il
     l'est mais que la journée n'a aucun élément à noter : le brief appris reste alors vide
     plutôt que de retomber sur les règles (M9)."""
+    warnings: list[str] = []
     if scorer == "auto":
-        if os.environ.get(SCORE_ENV, DEFAULT_MODE) == "regles":
+        if os.environ.get(SCORE_ENV) == "regles":
             return None, None
-        try:
-            scorer = _default_scorer()
-        except Exception as error:  # noqa: BLE001 — le brief ne casse jamais : repli annoncé
-            return None, UNAVAILABLE.format(type(error).__name__)
+        mode, unknown = understanding_mode()
+        if unknown:
+            warnings.append(unknown)
+        # Demander Qwen, c'est demander le score appris : sans lui, Qwen ne servirait à rien.
+        if mode == "n" and os.environ.get(SCORE_ENV, DEFAULT_MODE) == "regles":
+            return None, _joined(warnings)
+        if mode == "qwen":
+            try:
+                scorer = _current_qwen()
+            except Exception as error:  # noqa: BLE001 — cache ou poids absents, vides, illisibles
+                warnings.append(QWEN_UNAVAILABLE.format(type(error).__name__))
+        if scorer == "auto":
+            try:
+                scorer = _default_scorer()
+            except Exception as error:  # noqa: BLE001 — le brief ne casse jamais : repli annoncé
+                return None, _joined([*warnings, UNAVAILABLE.format(type(error).__name__)])
     if scorer is None:
         return None, None
     try:
-        return scorer.score_cases(cases, items, user, now), None
+        scored = scorer.score_cases(cases, items, user, now)
+    except PartialAnswers as error:
+        return None, _joined([*warnings, UNAVAILABLE.format(error)])
     except Exception as error:  # noqa: BLE001 — modèle absent, téléchargement impossible…
-        return None, UNAVAILABLE.format(type(error).__name__)
+        return None, _joined([*warnings, UNAVAILABLE.format(type(error).__name__)])
+    # Un scoreur passé à la main peut rendre un simple dict : il n'a alors rien à annoncer.
+    return scored, _joined([*warnings, *getattr(scored, "warnings", ())])
+
+
+def _joined(warnings: Sequence[str]) -> str | None:
+    return " ; ".join(warnings) or None
 
 
 def download_model() -> None:
