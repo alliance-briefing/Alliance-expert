@@ -26,9 +26,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+
 from contracts.models import Item
-from packages.analyse.scoring.ml import qwen4_ab as AB
-from packages.analyse.scoring.ml import qwen4_consignes
 from packages.analyse.scoring.ml.qwen_classer import SOURCES
 
 CANDIDATS = 25
@@ -98,7 +98,11 @@ def cle(variante: str, message: str) -> str:
 
 
 def cache_file(variante: str, folder: Path | None = None) -> Path:
-    return (folder or AB.QWEN_DIR) / f"liste_{variante}.jsonl"
+    if folder is None:
+        from packages.analyse.scoring.ml import qwen4_ab as AB
+
+        folder = AB.QWEN_DIR
+    return folder / f"liste_{variante}.jsonl"
 
 
 # --- le message ------------------------------------------------------------------------------------
@@ -146,6 +150,20 @@ def demande(
 # --- la réponse ------------------------------------------------------------------------------------
 
 
+def colonnes(
+    asked: Demande,
+    numbers: Sequence[int],
+    to_score: Mapping[str, Sequence[Item]],
+    ids: Sequence[str],
+) -> np.ndarray:
+    """liste:retenue et liste:rang de chaque élément, ceux de son affaire."""
+    rank = {asked.affaires[n - 1]: r for r, n in enumerate(numbers, 1)}
+    of = {i.item_id: rank[c] for c, its in to_score.items() if c in rank for i in its}
+    return np.array(
+        [[float(i in of), (MAXIMUM + 1 - of[i]) / MAXIMUM if i in of else 0.0] for i in ids]
+    )
+
+
 def lire_numeros(content: str, candidats: int) -> list[int] | None:
     """Les numéros de la dernière ligne ; None si la réponse n'est pas valide."""
     lines = [x.strip().strip("*`. ") for x in content.splitlines() if x.strip(" *`.")]
@@ -161,11 +179,16 @@ def lire_numeros(content: str, candidats: int) -> list[int] | None:
 
 def reponses(path: Path) -> dict[str, list[int]]:
     """Les réponses valides d'un cache, par clé."""
-    return {r["cle"]: r["numeros"] for r in AB._read_jsonl(path) if r.get("numeros")}
+    if not path.exists():
+        return {}
+    rows = (json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip())
+    return {r["cle"]: r["numeros"] for r in rows if r.get("numeros")}
 
 
 def interroger(row: dict, args: argparse.Namespace) -> dict:
     """Une requête ; `row` : jour, variante, message, candidats."""
+    from packages.analyse.scoring.ml import qwen4_consignes
+
     variante = row["variante"]
     reflexion = variante == "reflexion"
     body = {
@@ -202,11 +225,13 @@ def passer(
     variante: str,
     args: argparse.Namespace,
     folder: Path | None = None,
-    parallele: int = AB.PARALLELE,
+    parallele: int = 8,
     log: Callable[[str], None] = print,
 ) -> dict:
     """Les demandes sans réponse valide et à moins de 2 tentatives, chaque réponse écrite dès
     qu'elle arrive ; arrêt après 8 erreurs d'affilée."""
+    from packages.analyse.scoring.ml import qwen4_ab as AB
+
     path = cache_file(variante, folder)
     path.parent.mkdir(parents=True, exist_ok=True)
     done = AB._read_jsonl(path)
@@ -280,7 +305,7 @@ def journees(
                 to_score,
                 by_id,
                 {i: a["action"] for i, a in zip(ids, answers, strict=True)},
-                dict(zip(ids, (X @ beta).tolist(), strict=True)),
+                dict(zip(ids, (X[:, : len(beta)] @ beta).tolist(), strict=True)),
                 now,
             )
             rows.append({"jour": self.jour, "message": d.message, "candidats": len(d.affaires)})
@@ -304,7 +329,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover - serveu
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--passer", choices=VARIANTES, required=True)
     parser.add_argument("--jeu", choices=("reglage", "tout"), default="reglage")
-    parser.add_argument("--parallele", type=int, default=AB.PARALLELE)
+    parser.add_argument("--parallele", type=int, default=8)
     parser.add_argument("--a-blanc", action="store_true", help="tailles des messages, sans envoi")
     args = parser.parse_args(argv)
     rows = journees(args.jeu)
