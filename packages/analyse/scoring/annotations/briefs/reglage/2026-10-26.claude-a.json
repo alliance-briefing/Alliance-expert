@@ -1,0 +1,180 @@
+{
+ "schema": "annotation/1.1",
+ "user_id": "u_demo_001",
+ "date": "2026-10-26",
+ "annotator": "claude-a",
+ "annotated_at": "2026-12-17",
+ "must_include": [
+  {
+   "rank": 1,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000085"
+   ],
+   "why": "Devis 2026-1374 (5 500 €) à valider avant le 23 octobre 12h : délai dépassé, Solvéo Assurances attend."
+  },
+  {
+   "rank": 2,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000075"
+   ],
+   "why": "Devis 2026-1201 (8 400 €) à valider avant le 20 octobre 12h : délai dépassé, Coopérative Lumen Assurances attend."
+  },
+  {
+   "rank": 3,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000108",
+    "task:dm1-tsk-000092"
+   ],
+   "why": "Mission 2026-1466 : expert à affecter avant 12h et prise en charge à confirmer à l'assureur."
+  },
+  {
+   "rank": 4,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000087",
+    "mail:dm1-msg-000214"
+   ],
+   "why": "Réclamations clients en attente : échéance du 22 octobre dépassée, trois ouvertes depuis plus de 5 jours."
+  },
+  {
+   "rank": 5,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000083"
+   ],
+   "why": "VEI 2026-4193 : l'appel à Marc Delorme devait être passé le 22 octobre."
+  },
+  {
+   "rank": 6,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000082"
+   ],
+   "why": "Antoine Gauthier (dossier 2026-6890) est sans nouvelle de son véhicule et demande à être rappelé depuis le 20 octobre."
+  },
+  {
+   "rank": 7,
+   "section": "actions",
+   "item_ids": [
+    "task:dm1-tsk-000091"
+   ],
+   "why": "VEI 2026-4339 : Aurélie Joly à appeler aujourd'hui."
+  }
+ ],
+ "must_exclude": [
+  "file:dm1-fil-000269",
+  "file:dm1-fil-000270",
+  "file:dm1-fil-000271",
+  "file:dm1-fil-000272",
+  "file:dm1-fil-000273",
+  "mail:dm1-msg-000208",
+  "mail:dm1-msg-000209",
+  "mail:dm1-msg-002596",
+  "mail:dm1-msg-002617",
+  "mail:dm1-msg-002620",
+  "mail:dm1-msg-002712",
+  "mail:dm1-msg-002722",
+  "mail:dm1-msg-002748",
+  "mail:dm1-msg-002749",
+  "mail:dm1-msg-002755",
+  "mail:dm1-msg-002796",
+  "mail:dm1-msg-002868",
+  "mail:dm1-msg-002912",
+  "mail:dm1-msg-002952",
+  "mail:dm1-msg-002953",
+  "mail:dm1-msg-002955",
+  "mail:dm1-msg-002992",
+  "mail:dm1-msg-003005",
+  "mail:dm1-msg-003018",
+  "mail:dm1-msg-003036",
+  "mail:dm1-msg-003078",
+  "mail:dm1-msg-003126",
+  "mail:dm1-msg-003134",
+  "mail:dm1-msg-003160",
+  "mail:dm1-msg-003161",
+  "mail:dm1-msg-003162",
+  "mail:dm1-msg-003163",
+  "mail:dm1-msg-003164",
+  "mail:dm1-msg-003165",
+  "mail:dm1-msg-003166",
+  "mail:dm1-msg-003167",
+  "mail:dm1-msg-003168",
+  "mail:dm1-msg-003169",
+  "mail:dm1-msg-003170",
+  "mail:dm1-msg-003171",
+  "mail:dm1-msg-003172",
+  "mail:dm1-msg-003173",
+  "mail:dm1-msg-003174",
+  "mail:dm1-msg-003175",
+  "mail:dm1-msg-003176",
+  "mail:dm1-msg-003177",
+  "mail:dm1-msg-003178",
+  "mail:dm1-msg-003179",
+  "mail:dm1-msg-003180",
+  "mail:dm1-msg-003181",
+  "mail:dm1-msg-003182",
+  "mail:dm1-msg-003183",
+  "mail:dm1-msg-003184",
+  "mail:dm1-msg-003185",
+  "mail:dm1-msg-003186",
+  "mail:dm1-msg-003187",
+  "mail:dm1-msg-003188",
+  "mail:dm1-msg-003189",
+  "mail:dm1-msg-003190",
+  "mail:dm1-msg-003191",
+  "mail:dm1-msg-003192",
+  "mail:dm1-msg-003193",
+  "mail:dm1-msg-003194",
+  "mail:dm1-msg-003195",
+  "mail:dm1-msg-003196",
+  "mail:dm1-msg-003197",
+  "mail:dm1-msg-003198",
+  "mail:dm1-msg-003199",
+  "mail:dm1-msg-003200",
+  "mail:dm1-msg-003201",
+  "mail:dm1-msg-003202",
+  "mail:dm1-msg-003203",
+  "mail:dm1-msg-003204",
+  "mail:dm1-msg-003205",
+  "mail:dm1-msg-003206",
+  "mail:dm1-msg-003207",
+  "mail:dm1-msg-003208",
+  "mail:dm1-msg-003209",
+  "mail:dm1-msg-003210",
+  "mail:dm1-msg-003211",
+  "mail:dm1-msg-003212",
+  "mail:dm1-msg-003213",
+  "mail:dm1-msg-003214",
+  "mail:dm1-msg-003215",
+  "mail:dm1-msg-003216",
+  "mail:dm1-msg-003217",
+  "mail:dm1-msg-003218",
+  "mail:dm1-msg-003219",
+  "mail:dm1-msg-003220",
+  "mail:dm1-msg-003221",
+  "mail:dm1-msg-003222",
+  "mail:dm1-msg-003223",
+  "mail:dm1-msg-003224",
+  "mail:dm1-msg-003225",
+  "mail:dm1-msg-003226",
+  "mail:dm1-msg-003227",
+  "mail:dm1-msg-003228",
+  "mail:dm1-msg-003229",
+  "mail:dm1-msg-003230",
+  "mail:dm1-msg-003231",
+  "mail:dm1-msg-003232",
+  "mail:dm1-msg-003233",
+  "mail:dm1-msg-003234",
+  "mail:dm1-msg-003235",
+  "mail:dm1-msg-003236",
+  "mail:dm1-msg-003237",
+  "mail:dm1-msg-003238",
+  "mail:dm1-msg-003239",
+  "mail:dm1-msg-003240"
+ ],
+ "cases": null,
+ "notes": "Les devis 2026-1374 et 2026-1201 n'ont plus de tâche : peut-être validés, mais la fiche du jour ne le montre pas. Trois rapports en retard de signature (2026-6580, 2026-6107, 2026-3730) restent hors des 7."
+}

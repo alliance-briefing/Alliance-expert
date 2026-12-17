@@ -1,0 +1,166 @@
+{
+ "schema": "annotation/1.1",
+ "user_id": "u_demo_001",
+ "date": "2026-11-09",
+ "annotator": "claude-a",
+ "annotated_at": "2026-12-17",
+ "must_include": [
+  {
+   "rank": 1,
+   "section": "actions",
+   "item_ids": [
+    "task:dm1-tsk-000123"
+   ],
+   "why": "Devis 2026-1667 de 9 600 € à valider avant 12h aujourd'hui, à la demande de Maëlle Rousseau."
+  },
+  {
+   "rank": 2,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000234"
+   ],
+   "why": "Réclamation 2026-8190 : le client conteste formellement le montant et demande une contre-expertise, sans réponse visible depuis le 05/11."
+  },
+  {
+   "rank": 3,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000146"
+   ],
+   "why": "Client Pierre-Yves Morin (2026-8962) sans nouvelles depuis plus d'une semaine, mail du 05/11 non lu, demande à être rappelé."
+  },
+  {
+   "rank": 4,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000135",
+    "task:dm1-tsk-000138"
+   ],
+   "why": "Trois réclamations clients ouvertes depuis plus de 5 jours, tâche en retard depuis le 05/11 et le 06/11."
+  },
+  {
+   "rank": 5,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000129",
+    "task:dm1-tsk-000142",
+    "task:dm1-tsk-000139",
+    "calendar:dm1-evt-000022"
+   ],
+   "why": "Experts à affecter : 2026-4191 en retard depuis le 05/11, 2026-5387 (expertise demain 11h45) et 2026-5917 avant 12h aujourd'hui."
+  },
+  {
+   "rank": 6,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000105"
+   ],
+   "why": "Rapport 2026-6098 à relire et signer, en retard depuis le 05/11."
+  },
+  {
+   "rank": 7,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000201",
+    "mail:dm1-msg-000200"
+   ],
+   "why": "Dossier 2026-5757 : devis corrigé à 5 080 € par le garage alors que 4 250 € ont été retenus pour clôturer."
+  }
+ ],
+ "must_exclude": [
+  "mail:dm1-msg-000211",
+  "mail:dm1-msg-000212",
+  "mail:dm1-msg-004140",
+  "mail:dm1-msg-004146",
+  "mail:dm1-msg-004159",
+  "mail:dm1-msg-004184",
+  "mail:dm1-msg-004190",
+  "mail:dm1-msg-004211",
+  "mail:dm1-msg-004240",
+  "mail:dm1-msg-004254",
+  "mail:dm1-msg-004271",
+  "mail:dm1-msg-004315",
+  "mail:dm1-msg-004325",
+  "mail:dm1-msg-004359",
+  "mail:dm1-msg-004365",
+  "mail:dm1-msg-004366",
+  "mail:dm1-msg-004403",
+  "mail:dm1-msg-004428",
+  "mail:dm1-msg-004437",
+  "mail:dm1-msg-004462",
+  "mail:dm1-msg-004488",
+  "mail:dm1-msg-004558",
+  "mail:dm1-msg-004648",
+  "mail:dm1-msg-004689",
+  "mail:dm1-msg-004690",
+  "mail:dm1-msg-004691",
+  "mail:dm1-msg-004692",
+  "mail:dm1-msg-004693",
+  "mail:dm1-msg-004694",
+  "mail:dm1-msg-004695",
+  "mail:dm1-msg-004696",
+  "mail:dm1-msg-004697",
+  "mail:dm1-msg-004698",
+  "mail:dm1-msg-004699",
+  "mail:dm1-msg-004700",
+  "mail:dm1-msg-004701",
+  "mail:dm1-msg-004702",
+  "mail:dm1-msg-004703",
+  "mail:dm1-msg-004704",
+  "mail:dm1-msg-004705",
+  "mail:dm1-msg-004706",
+  "mail:dm1-msg-004707",
+  "mail:dm1-msg-004708",
+  "mail:dm1-msg-004709",
+  "mail:dm1-msg-004710",
+  "mail:dm1-msg-004711",
+  "mail:dm1-msg-004712",
+  "mail:dm1-msg-004713",
+  "mail:dm1-msg-004714",
+  "mail:dm1-msg-004715",
+  "mail:dm1-msg-004716",
+  "mail:dm1-msg-004717",
+  "mail:dm1-msg-004718",
+  "mail:dm1-msg-004719",
+  "mail:dm1-msg-004720",
+  "mail:dm1-msg-004721",
+  "mail:dm1-msg-004722",
+  "mail:dm1-msg-004723",
+  "mail:dm1-msg-004724",
+  "mail:dm1-msg-004725",
+  "mail:dm1-msg-004726",
+  "mail:dm1-msg-004727",
+  "mail:dm1-msg-004728",
+  "mail:dm1-msg-004729",
+  "mail:dm1-msg-004730",
+  "mail:dm1-msg-004731",
+  "mail:dm1-msg-004732",
+  "mail:dm1-msg-004733",
+  "mail:dm1-msg-004734",
+  "mail:dm1-msg-004735",
+  "mail:dm1-msg-004736",
+  "mail:dm1-msg-004737",
+  "mail:dm1-msg-004738",
+  "mail:dm1-msg-004739",
+  "mail:dm1-msg-004740",
+  "mail:dm1-msg-004741",
+  "mail:dm1-msg-004742",
+  "mail:dm1-msg-004743",
+  "mail:dm1-msg-004744",
+  "mail:dm1-msg-004745",
+  "mail:dm1-msg-004746",
+  "mail:dm1-msg-004747",
+  "mail:dm1-msg-004748",
+  "mail:dm1-msg-004749",
+  "mail:dm1-msg-004750",
+  "mail:dm1-msg-004751",
+  "mail:dm1-msg-004752",
+  "mail:dm1-msg-004753",
+  "mail:dm1-msg-004754",
+  "mail:dm1-msg-004755",
+  "mail:dm1-msg-004756",
+  "mail:dm1-msg-004757"
+ ],
+ "cases": null,
+ "notes": "Les trois affectations d'expert sont groupées (dossiers différents). Hors liste : réponse à Bernard Mercier sur le séminaire (délai du 05/11 passé), répartition des missions en retard avec un afflux ce matin. Les mails 000202 et 000203 portent sur des rendez-vous passés : ni inclus ni exclus."
+}

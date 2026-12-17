@@ -1,0 +1,155 @@
+{
+ "schema": "annotation/1.1",
+ "user_id": "u_demo_001",
+ "date": "2026-11-04",
+ "annotator": "claude-a",
+ "annotated_at": "2026-12-17",
+ "must_include": [
+  {
+   "rank": 1,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000138"
+   ],
+   "why": "Client Location Pro Dauphiné : poids lourd immobilisé depuis le 30/10, demande d'expert en urgence sans réponse visible."
+  },
+  {
+   "rank": 2,
+   "section": "actions",
+   "item_ids": [
+    "task:dm1-tsk-000127",
+    "mail:dm1-msg-000145"
+   ],
+   "why": "Appeler Pierre-Yves Morin aujourd'hui : véhicule du dossier 2026-8962 économiquement irréparable, il n'est pas au courant."
+  },
+  {
+   "rank": 3,
+   "section": "files",
+   "item_ids": [
+    "task:dm1-tsk-000099",
+    "mail:dm1-msg-000117",
+    "file:dm1-fil-000031"
+   ],
+   "why": "Rapport 2026-7853 (7 400 €) à relire et signer aujourd'hui ; validation du devis demandée avant le 30/10, Assur'Alpes attend."
+  },
+  {
+   "rank": 4,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000109"
+   ],
+   "why": "Trois réclamations clients ouvertes depuis plus de 5 jours ; tâche en retard depuis le 28/10."
+  },
+  {
+   "rank": 5,
+   "section": "meetings",
+   "item_ids": [
+    "calendar:dm1-evt-000019",
+    "calendar:dm1-ser-000002_20261104"
+   ],
+   "why": "Entretien annuel de Jérôme Faure (13h30-14h30) à préparer, en chevauchement avec la revue qualité des rapports (14h-15h)."
+  },
+  {
+   "rank": 6,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000200",
+    "mail:dm1-msg-000201"
+   ],
+   "why": "Dossier 2026-5757 : devis corrigé à 5 080 € après l'annonce d'un montant retenu de 4 250 € et d'une clôture."
+  }
+ ],
+ "must_exclude": [
+  "mail:dm1-msg-000210",
+  "mail:dm1-msg-003629",
+  "mail:dm1-msg-003649",
+  "mail:dm1-msg-003668",
+  "mail:dm1-msg-003694",
+  "mail:dm1-msg-003722",
+  "mail:dm1-msg-003758",
+  "mail:dm1-msg-003771",
+  "mail:dm1-msg-003818",
+  "mail:dm1-msg-003905",
+  "mail:dm1-msg-003907",
+  "mail:dm1-msg-003916",
+  "mail:dm1-msg-003930",
+  "mail:dm1-msg-003949",
+  "mail:dm1-msg-003957",
+  "mail:dm1-msg-004140",
+  "mail:dm1-msg-004146",
+  "mail:dm1-msg-004159",
+  "mail:dm1-msg-004173",
+  "mail:dm1-msg-004174",
+  "mail:dm1-msg-004175",
+  "mail:dm1-msg-004176",
+  "mail:dm1-msg-004177",
+  "mail:dm1-msg-004178",
+  "mail:dm1-msg-004179",
+  "mail:dm1-msg-004180",
+  "mail:dm1-msg-004181",
+  "mail:dm1-msg-004182",
+  "mail:dm1-msg-004183",
+  "mail:dm1-msg-004184",
+  "mail:dm1-msg-004185",
+  "mail:dm1-msg-004186",
+  "mail:dm1-msg-004187",
+  "mail:dm1-msg-004188",
+  "mail:dm1-msg-004189",
+  "mail:dm1-msg-004190",
+  "mail:dm1-msg-004191",
+  "mail:dm1-msg-004192",
+  "mail:dm1-msg-004193",
+  "mail:dm1-msg-004194",
+  "mail:dm1-msg-004195",
+  "mail:dm1-msg-004196",
+  "mail:dm1-msg-004197",
+  "mail:dm1-msg-004198",
+  "mail:dm1-msg-004199",
+  "mail:dm1-msg-004200",
+  "mail:dm1-msg-004201",
+  "mail:dm1-msg-004202",
+  "mail:dm1-msg-004203",
+  "mail:dm1-msg-004204",
+  "mail:dm1-msg-004205",
+  "mail:dm1-msg-004206",
+  "mail:dm1-msg-004207",
+  "mail:dm1-msg-004208",
+  "mail:dm1-msg-004209",
+  "mail:dm1-msg-004210",
+  "mail:dm1-msg-004211",
+  "mail:dm1-msg-004212",
+  "mail:dm1-msg-004213",
+  "mail:dm1-msg-004214",
+  "mail:dm1-msg-004215",
+  "mail:dm1-msg-004216",
+  "mail:dm1-msg-004217",
+  "mail:dm1-msg-004218",
+  "mail:dm1-msg-004219",
+  "mail:dm1-msg-004220",
+  "mail:dm1-msg-004221",
+  "mail:dm1-msg-004222",
+  "mail:dm1-msg-004223",
+  "mail:dm1-msg-004224",
+  "mail:dm1-msg-004225",
+  "mail:dm1-msg-004226",
+  "mail:dm1-msg-004227",
+  "mail:dm1-msg-004228",
+  "mail:dm1-msg-004229",
+  "mail:dm1-msg-004230",
+  "mail:dm1-msg-004231",
+  "mail:dm1-msg-004232",
+  "mail:dm1-msg-004233",
+  "mail:dm1-msg-004234",
+  "mail:dm1-msg-004235",
+  "mail:dm1-msg-004236",
+  "mail:dm1-msg-004237",
+  "mail:dm1-msg-004238",
+  "mail:dm1-msg-004239",
+  "mail:dm1-msg-004240",
+  "mail:dm1-msg-004241",
+  "mail:dm1-msg-004242",
+  "mail:dm1-msg-004243"
+ ],
+ "cases": null,
+ "notes": "L'entretien annuel et la revue qualité sont réunis en un élément parce que l'enjeu est leur chevauchement. Même écart de devis sur 2026-3825 (28/10), plus ancien, non retenu."
+}

@@ -1,0 +1,183 @@
+{
+ "schema": "annotation/1.1",
+ "user_id": "u_demo_001",
+ "date": "2026-11-16",
+ "annotator": "claude-b",
+ "annotated_at": "2026-12-17",
+ "must_include": [
+  {
+   "rank": 1,
+   "section": "overdue",
+   "item_ids": [
+    "mail:dm1-msg-000160",
+    "task:dm1-tsk-000140"
+   ],
+   "why": "Devis de 9 700 € (2026-5917) à valider avant le 13/11 12h : délai dépassé, Solvéo Assurances attend le retour."
+  },
+  {
+   "rank": 2,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000149"
+   ],
+   "why": "Photos et rapport préliminaire 2026-1335 dus à la cellule fraude le 12/11 à 8h, toujours non transmis."
+  },
+  {
+   "rank": 3,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000157"
+   ],
+   "why": "Photos et rapport préliminaire 2026-8222 dus à la cellule fraude le 12/11 à 13h15, toujours non transmis."
+  },
+  {
+   "rank": 4,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000154"
+   ],
+   "why": "Trois réclamations clients ouvertes depuis plus de 5 jours, tâche en retard depuis le 10/11."
+  },
+  {
+   "rank": 5,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000159"
+   ],
+   "why": "Aucun expert affecté au dossier 2026-6310, échéance du 13/11 12h dépassée."
+  },
+  {
+   "rank": 6,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000171"
+   ],
+   "why": "L'assureur demande depuis le 09/11 la prise en charge et la date de passage pour le dossier 2026-1901 ; aucune réponse visible."
+  },
+  {
+   "rank": 7,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000158",
+    "task:dm1-tsk-000166"
+   ],
+   "why": "Répartition des missions en retard depuis le 12/11, et volume anormal de nouvelles missions arrivées cette nuit, à répartir avant 11h."
+  }
+ ],
+ "must_exclude": [
+  "file:dm1-fil-000284",
+  "file:dm1-fil-000285",
+  "file:dm1-fil-000286",
+  "file:dm1-fil-000287",
+  "mail:dm1-msg-000204",
+  "mail:dm1-msg-000205",
+  "mail:dm1-msg-000213",
+  "mail:dm1-msg-004763",
+  "mail:dm1-msg-004769",
+  "mail:dm1-msg-004781",
+  "mail:dm1-msg-004807",
+  "mail:dm1-msg-004823",
+  "mail:dm1-msg-004840",
+  "mail:dm1-msg-004910",
+  "mail:dm1-msg-004918",
+  "mail:dm1-msg-004923",
+  "mail:dm1-msg-004935",
+  "mail:dm1-msg-004965",
+  "mail:dm1-msg-005000",
+  "mail:dm1-msg-005007",
+  "mail:dm1-msg-005017",
+  "mail:dm1-msg-005128",
+  "mail:dm1-msg-005166",
+  "mail:dm1-msg-005187",
+  "mail:dm1-msg-005206",
+  "mail:dm1-msg-005212",
+  "mail:dm1-msg-005286",
+  "mail:dm1-msg-005293",
+  "mail:dm1-msg-005331",
+  "mail:dm1-msg-005332",
+  "mail:dm1-msg-005333",
+  "mail:dm1-msg-005334",
+  "mail:dm1-msg-005335",
+  "mail:dm1-msg-005336",
+  "mail:dm1-msg-005337",
+  "mail:dm1-msg-005338",
+  "mail:dm1-msg-005339",
+  "mail:dm1-msg-005340",
+  "mail:dm1-msg-005341",
+  "mail:dm1-msg-005342",
+  "mail:dm1-msg-005343",
+  "mail:dm1-msg-005344",
+  "mail:dm1-msg-005345",
+  "mail:dm1-msg-005346",
+  "mail:dm1-msg-005347",
+  "mail:dm1-msg-005348",
+  "mail:dm1-msg-005349",
+  "mail:dm1-msg-005350",
+  "mail:dm1-msg-005351",
+  "mail:dm1-msg-005352",
+  "mail:dm1-msg-005353",
+  "mail:dm1-msg-005354",
+  "mail:dm1-msg-005355",
+  "mail:dm1-msg-005356",
+  "mail:dm1-msg-005357",
+  "mail:dm1-msg-005358",
+  "mail:dm1-msg-005359",
+  "mail:dm1-msg-005360",
+  "mail:dm1-msg-005361",
+  "mail:dm1-msg-005362",
+  "mail:dm1-msg-005363",
+  "mail:dm1-msg-005364",
+  "mail:dm1-msg-005365",
+  "mail:dm1-msg-005366",
+  "mail:dm1-msg-005367",
+  "mail:dm1-msg-005368",
+  "mail:dm1-msg-005369",
+  "mail:dm1-msg-005370",
+  "mail:dm1-msg-005371",
+  "mail:dm1-msg-005372",
+  "mail:dm1-msg-005373",
+  "mail:dm1-msg-005374",
+  "mail:dm1-msg-005375",
+  "mail:dm1-msg-005376",
+  "mail:dm1-msg-005377",
+  "mail:dm1-msg-005378",
+  "mail:dm1-msg-005379",
+  "mail:dm1-msg-005380",
+  "mail:dm1-msg-005381",
+  "mail:dm1-msg-005382",
+  "mail:dm1-msg-005383",
+  "mail:dm1-msg-005384",
+  "mail:dm1-msg-005385",
+  "mail:dm1-msg-005386",
+  "mail:dm1-msg-005387",
+  "mail:dm1-msg-005388",
+  "mail:dm1-msg-005389",
+  "mail:dm1-msg-005390",
+  "mail:dm1-msg-005391",
+  "mail:dm1-msg-005392",
+  "mail:dm1-msg-005393",
+  "mail:dm1-msg-005394",
+  "mail:dm1-msg-005395",
+  "mail:dm1-msg-005396",
+  "mail:dm1-msg-005397",
+  "mail:dm1-msg-005398",
+  "mail:dm1-msg-005399",
+  "mail:dm1-msg-005400",
+  "mail:dm1-msg-005401",
+  "mail:dm1-msg-005402",
+  "mail:dm1-msg-005403",
+  "mail:dm1-msg-005404",
+  "mail:dm1-msg-005405",
+  "mail:dm1-msg-005406",
+  "mail:dm1-msg-005407",
+  "mail:dm1-msg-005408",
+  "mail:dm1-msg-005409",
+  "mail:dm1-msg-005410",
+  "mail:dm1-msg-005411",
+  "mail:dm1-msg-005412",
+  "mail:dm1-msg-005413",
+  "mail:dm1-msg-005414"
+ ],
+ "cases": null,
+ "notes": "Les trois rapports à signer avant 17h (2026-4191, 2026-2457, 2026-1667) sont laissés hors des 7, après les retards. La répartition des missions est retenue pour son volume inhabituel et son retard. Dossier 2026-1901 : pas de tâche ce jour, mais rien ne montre que l'assureur a eu sa réponse."
+}
