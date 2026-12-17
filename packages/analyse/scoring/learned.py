@@ -44,7 +44,7 @@ import json
 import os
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from functools import cache, lru_cache
 from pathlib import Path
@@ -61,6 +61,7 @@ if TYPE_CHECKING:
 
     from packages.analyse.rag.embeddings import Embedder
     from packages.analyse.scoring.ml.annoter import Viewpoint
+    from packages.analyse.scoring.ml.classer_brief import Day
     from packages.analyse.scoring.ml.comprendre import Reference
     from packages.analyse.scoring.ml.persona import Persona
 
@@ -116,6 +117,15 @@ REASONS = {
     "mail:non_lu": "non lu",
     "fichier:cite": "fichier cité dans un échange",
 }
+# Raisons tirées des signaux du guide (`ml/signaux_brief.py`), affichées avant celles de M8.
+SIGNAL_REASONS = {
+    "demande:menace": "réclamation ou litige",
+    "demande:relance": "relance, sans réponse visible",
+    "demande:delai_depasse": "délai demandé dépassé",
+    "demande:delai_du_jour": "réponse demandée pour aujourd'hui",
+    "demande:client": "demande d'un client",
+    "reunion:mail_lie": "réunion liée à un échange",
+}
 
 
 @dataclass(frozen=True)
@@ -151,6 +161,7 @@ class CardScore:
     model: str
     action: str
     alert: bool
+    fiche: np.ndarray | None = field(default=None, compare=False)  # colonnes de PRIORITY_NAMES
 
 
 class LearnedScorer:
@@ -221,8 +232,10 @@ class QwenScorer:
         priority: dict,
         scale: Sequence[float],
         fallback: Callable[[], LearnedScorer],
+        ranking: dict | None = None,
     ) -> None:
-        """`fallback` construit N : appelé seulement s'il manque une réponse, pour qu'un brief
+        """`ranking` : le classement réajusté sur des journées (`ml/classer_brief.py`), None pour
+        le seul score de M8. `fallback` construit N : appelé seulement s'il manque une réponse, pour qu'un brief
         entièrement en cache ne charge aucun modèle d'embeddings."""
         from packages.analyse.scoring.ml.prioriser import PRIORITY_NAMES
 
@@ -232,7 +245,7 @@ class QwenScorer:
         if len(priority["poids"]) != len(PRIORITY_NAMES) or not scale:
             raise ValueError("poids ou échelle de Qwen incomplets")
         self.answers, self.priority, self.scale = answers, priority, scale
-        self.fallback = fallback
+        self.fallback, self.ranking = fallback, ranking
 
     @classmethod
     def load(cls, path: Path, fallback: Callable[[], LearnedScorer]) -> QwenScorer:
@@ -242,12 +255,34 @@ class QwenScorer:
             json.loads(comprendre_qwen.MODEL_PATH.read_text(encoding="utf-8")),
             json.loads(comprendre_qwen.SCALE_PATH.read_text(encoding="utf-8"))["centiles"],
             fallback,
+            _load_ranking(),
         )
+
+    def with_ranking(self, ranking: dict) -> QwenScorer:
+        return QwenScorer(self.answers, self.priority, self.scale, self.fallback, ranking)
 
     def score_cases(
         self, cases: Sequence[Case], items: Sequence[Item], user: str, now: datetime
     ) -> ScoredDay:
         """Comme `LearnedScorer.score_cases`, avec les warnings et le libellé de la journée."""
+        return self._score_day(cases, items, user, now)[0]
+
+    def day_columns(
+        self, cases: Sequence[Case], items: Sequence[Item], user: str, now: datetime
+    ) -> Day:
+        """Ce que lit le classement du brief, pour l'apprendre (`ml/classer_brief.py`)."""
+        from packages.analyse.scoring.ml.classer_brief import Day
+
+        _, to_score, elements, X = self._score_day(cases, items, user, now)
+        return Day(
+            [i.item_id for i in elements],
+            X,
+            {c: [i.item_id for i in its] for c, its in to_score.items() if its},
+        )
+
+    def _score_day(
+        self, cases: Sequence[Case], items: Sequence[Item], user: str, now: datetime
+    ) -> tuple[ScoredDay, dict[str, list[Item]], list[Item], np.ndarray | None]:
         to_score, elements, cards = brief_cards(cases, items, user, now, shown=qwen_window)
         to_score, elements, cards = self._open_requests(to_score, elements, cards, now)
         ids = [i.item_id for i in elements]
@@ -276,12 +311,57 @@ class QwenScorer:
             if not warnings:
                 warnings.append(f"{note} : notée{'s' if len(missing) > 1 else ''} par N")
 
+        # Une journée notée par N seul garde le classement de N, sur lequel M9 a été réglé.
+        X = None
+        if by_qwen and elements:
+            X, scored = self._rank(scored, elements, cards, cases, items, user, now)
         day = ScoredDay(best_of_cases(cases, to_score, scored))
         day.warnings = tuple(warnings)
         if by_qwen:
             day.generator = QWEN_GENERATOR
             day.version = comprendre_qwen.NAME if day else None
-        return day
+        return day, to_score, elements, X
+
+    def _rank(
+        self,
+        scored: dict[str, CardScore],
+        elements: Sequence[Item],
+        cards: Sequence[dict],
+        cases: Sequence[Case],
+        items: Sequence[Item],
+        user: str,
+        now: datetime,
+    ) -> tuple[np.ndarray, dict[str, CardScore]]:
+        """Les colonnes du classement du brief, et les scores qu'il donne (ceux de M8 sans lui).
+        Il lit les mêmes colonnes pour une carte comprise par N : ses scores se comparent donc
+        entre eux dans une journée mixte."""
+        import numpy as np
+
+        from packages.analyse.scoring.ml import classer_brief
+
+        notes = [scored[i.item_id] for i in elements]
+        X = classer_brief.columns(
+            np.array([n.fiche for n in notes]),
+            np.array(self.priority["poids"]),
+            elements,
+            cards,
+            [n.action for n in notes],
+            cases,
+            items,
+            persona_for(user, items).address.lower(),
+            now,
+        )
+        if self.ranking is None:
+            return X, scored
+        beta = np.array(self.ranking["poids"])
+        raw = X @ beta
+        on_100 = classer_brief.probability(raw, self.ranking)
+        return X, {
+            i.item_id: replace(
+                note, raw=float(r), on_100=float(p), reasons=_signal_reasons(x * beta, note.reasons)
+            )
+            for i, note, r, p, x in zip(elements, notes, raw, on_100, X, strict=True)
+        }
 
     def _open_requests(
         self,
@@ -349,7 +429,7 @@ def _card_scores(
     raw = prioriser.model_score(priority, F)
     on_100 = prioriser.to_100(raw, scale)
     return [
-        CardScore(float(r), float(s), _reasons(priority, fiche), model, action, alert)
+        CardScore(float(r), float(s), _reasons(priority, fiche), model, action, alert, fiche)
         for r, s, fiche, action, alert in zip(raw, on_100, F, actions, alerts, strict=True)
     ]
 
@@ -369,6 +449,24 @@ def _reasons(priority: dict, fiche: Sequence[float]) -> list[str]:
         key=lambda x: (-x[0], x[1]),
     )
     return [REASONS[name] for _, name in contributions][:MAX_REASONS]
+
+
+def _signal_reasons(contributions: Sequence[float], others: list[str]) -> list[str]:
+    """Les signaux du guide qui ont fait monter l'élément, puis les raisons de M8."""
+    from packages.analyse.scoring.ml.classer_brief import NAMES
+
+    found = sorted(
+        (-c, name)
+        for name, c in zip(NAMES, contributions, strict=True)
+        if name in SIGNAL_REASONS and c > 0
+    )
+    return list(dict.fromkeys([SIGNAL_REASONS[n] for _, n in found] + others))[:MAX_REASONS]
+
+
+def _load_ranking() -> dict:
+    from packages.analyse.scoring.ml import classer_brief
+
+    return classer_brief.load_model()
 
 
 def best_of_cases(

@@ -1,0 +1,87 @@
+{
+ "jeu": "18 journées de réglage, annotées par Claude, hors pli (3 journées à la fois)",
+ "retenu": "l2=1",
+ "essais": {
+  "l2=10": {
+   "ndcg5": 0.7299,
+   "rappel7": 0.6587,
+   "precision7": 0.7944,
+   "ndcg7_m9": 0.6334,
+   "rappel_m9": 0.6587,
+   "entrees": 6.0
+  },
+  "l2=3": {
+   "ndcg5": 0.7573,
+   "rappel7": 0.6984,
+   "precision7": 0.7873,
+   "ndcg7_m9": 0.7138,
+   "rappel_m9": 0.6984,
+   "entrees": 6.3333
+  },
+  "l2=1": {
+   "ndcg5": 0.771,
+   "rappel7": 0.6984,
+   "precision7": 0.8082,
+   "ndcg7_m9": 0.7201,
+   "rappel_m9": 0.6984,
+   "entrees": 6.1111
+  },
+  "l2=0.3": {
+   "ndcg5": 0.7861,
+   "rappel7": 0.7302,
+   "precision7": 0.8212,
+   "ndcg7_m9": 0.7574,
+   "rappel_m9": 0.7302,
+   "entrees": 6.2778
+  },
+  "l2=0.1": {
+   "ndcg5": 0.7746,
+   "rappel7": 0.6508,
+   "precision7": 0.8354,
+   "ndcg7_m9": 0.7619,
+   "rappel_m9": 0.6508,
+   "entrees": 5.6111
+  }
+ },
+ "poids": {
+  "N:informer": -1.774,
+  "N:urgent": 1.194,
+  "M8": 1.19,
+  "demande:interne": 1.16,
+  "demande:relance": 0.894,
+  "mail:non_lu": -0.889,
+  "mail:relire": -0.882,
+  "affaire:taille": 0.832,
+  "reunion:seul": -0.818,
+  "reunion:mail_lie": 0.781,
+  "demande:menace": 0.763,
+  "affaire:mail_et_tache": 0.755,
+  "mail:decider": 0.753,
+  "reunion:dossier": 0.702,
+  "tache:relire_retard": -0.664,
+  "demande:delai_du_jour": 0.596,
+  "N:faire": 0.585,
+  "demande:client": 0.579,
+  "source=task": 0.528,
+  "tache:en_retard": -0.515,
+  "N:preparer": 0.511,
+  "tache:anciennete_retard": -0.505,
+  "demande:partenaire": 0.494,
+  "N:sans_urgence": -0.478,
+  "demande:anciennete": 0.452,
+  "tache:titre_repete": -0.44,
+  "N:relire": -0.385,
+  "N:alerte": 0.376,
+  "source=calendar": -0.355,
+  "source=file": -0.34,
+  "reunion:groupe": 0.32,
+  "demande:delai_futur": -0.316,
+  "demande:delai_depasse": 0.304,
+  "N:decider": 0.244,
+  "demande:hierarchie": 0.186,
+  "source=mail": 0.166,
+  "tache:decider_retard": 0.096,
+  "N:repondre": -0.066,
+  "demande:en_copie": 0.0
+ }
+}

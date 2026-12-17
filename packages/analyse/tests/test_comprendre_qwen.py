@@ -92,6 +92,7 @@ def cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, n_model: LoadedN) -> 
     scale.write_text(json.dumps({"centiles": [n / 20 for n in range(101)]}), encoding="utf-8")
     monkeypatch.setattr(comprendre_qwen, "MODEL_PATH", model)
     monkeypatch.setattr(comprendre_qwen, "SCALE_PATH", scale)
+    monkeypatch.setattr(learned, "_load_ranking", lambda: None)  # le score de M8 seul
     monkeypatch.setenv(comprendre_qwen.CACHE_FILE_ENV, str(tmp_path / "reponses.jsonl"))
     monkeypatch.setenv(UNDERSTANDING_ENV, "qwen")
     monkeypatch.delenv(SCORE_ENV, raising=False)  # conftest le met à « regles »
