@@ -746,9 +746,11 @@ def main(argv: list[str]) -> int:
     if "--creer-essai" in args:
         print(f"Série d'essai écrite : {create_trial()}")
         return 0
+    # --dossier : une série hors du dépôt (corpus publics, règle « aucune donnée réelle »)
+    folder = Path(_option(args, "--dossier") or SERIES)
     report = _option(args, "--accord")
     if report:
-        print(agreement_report(report))
+        print(agreement_report(report, folder))
         return 0
     series = _option(args, "--serie")
     who_ = _option(args, "--annotateur")
@@ -757,7 +759,7 @@ def main(argv: list[str]) -> int:
     if not series:
         print(__doc__)
         return 2
-    session, title = open_session(series, who_.lower() if who_ else None, arbitrage)
+    session, title = open_session(series, who_.lower() if who_ else None, arbitrage, folder)
     server = serve(session, title, port)
     print(f"{title} : http://127.0.0.1:{port}  (Ctrl+C pour arrêter)")
     try:

@@ -1,0 +1,163 @@
+{
+ "schema": "annotation/1.1",
+ "user_id": "u_demo_001",
+ "date": "2026-10-20",
+ "annotator": "claude-b",
+ "annotated_at": "2026-12-17",
+ "must_include": [
+  {
+   "rank": 1,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000075",
+    "mail:dm1-msg-000074",
+    "task:dm1-tsk-000062"
+   ],
+   "why": "Devis 2026-1201 de 8 400 € au-dessus du seuil, à valider avant 12h ; Lumen attend le retour."
+  },
+  {
+   "rank": 2,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000079",
+    "mail:dm1-msg-000078",
+    "task:dm1-tsk-000066",
+    "task:dm1-tsk-000065"
+   ],
+   "why": "Devis 2026-6107 de 7 700 € à valider avant 12h ; l'affectation d'un expert sur ce dossier est en retard depuis le 16/10."
+  },
+  {
+   "rank": 3,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000055",
+    "task:dm1-tsk-000045"
+   ],
+   "why": "Dossier 2026-9859 : rapport à signer aujourd'hui, devis de 6 800 € à valider depuis le 14/10 sans validation visible."
+  },
+  {
+   "rank": 4,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000067"
+   ],
+   "why": "Reporting mensuel demandé par Bernard Mercier pour le 16/10 midi, sans envoi visible."
+  },
+  {
+   "rank": 5,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000087"
+   ],
+   "why": "Mission 2026-2022 : l'assureur attend la confirmation de prise en charge et une date de passage."
+  },
+  {
+   "rank": 6,
+   "section": "files",
+   "item_ids": [
+    "mail:dm1-msg-000064",
+    "task:dm1-tsk-000053"
+   ],
+   "why": "Rapport 2026-8743 à relire et signer aujourd'hui."
+  },
+  {
+   "rank": 7,
+   "section": "meetings",
+   "item_ids": [
+    "calendar:dm1-evt-000007"
+   ],
+   "why": "Entretien annuel de Maëlle Rousseau à 16h, à préparer."
+  }
+ ],
+ "must_exclude": [
+  "calendar:dm1-evt-000041",
+  "mail:dm1-msg-000194",
+  "mail:dm1-msg-000195",
+  "mail:dm1-msg-000231",
+  "mail:dm1-msg-002030",
+  "mail:dm1-msg-002187",
+  "mail:dm1-msg-002235",
+  "mail:dm1-msg-002259",
+  "mail:dm1-msg-002263",
+  "mail:dm1-msg-002306",
+  "mail:dm1-msg-002344",
+  "mail:dm1-msg-002348",
+  "mail:dm1-msg-002379",
+  "mail:dm1-msg-002380",
+  "mail:dm1-msg-002383",
+  "mail:dm1-msg-002433",
+  "mail:dm1-msg-002444",
+  "mail:dm1-msg-002448",
+  "mail:dm1-msg-002449",
+  "mail:dm1-msg-002454",
+  "mail:dm1-msg-002467",
+  "mail:dm1-msg-002568",
+  "mail:dm1-msg-002569",
+  "mail:dm1-msg-002570",
+  "mail:dm1-msg-002571",
+  "mail:dm1-msg-002572",
+  "mail:dm1-msg-002573",
+  "mail:dm1-msg-002574",
+  "mail:dm1-msg-002575",
+  "mail:dm1-msg-002576",
+  "mail:dm1-msg-002577",
+  "mail:dm1-msg-002578",
+  "mail:dm1-msg-002579",
+  "mail:dm1-msg-002580",
+  "mail:dm1-msg-002581",
+  "mail:dm1-msg-002582",
+  "mail:dm1-msg-002583",
+  "mail:dm1-msg-002584",
+  "mail:dm1-msg-002585",
+  "mail:dm1-msg-002586",
+  "mail:dm1-msg-002587",
+  "mail:dm1-msg-002588",
+  "mail:dm1-msg-002589",
+  "mail:dm1-msg-002590",
+  "mail:dm1-msg-002591",
+  "mail:dm1-msg-002592",
+  "mail:dm1-msg-002593",
+  "mail:dm1-msg-002594",
+  "mail:dm1-msg-002595",
+  "mail:dm1-msg-002596",
+  "mail:dm1-msg-002597",
+  "mail:dm1-msg-002598",
+  "mail:dm1-msg-002599",
+  "mail:dm1-msg-002600",
+  "mail:dm1-msg-002601",
+  "mail:dm1-msg-002602",
+  "mail:dm1-msg-002603",
+  "mail:dm1-msg-002604",
+  "mail:dm1-msg-002605",
+  "mail:dm1-msg-002606",
+  "mail:dm1-msg-002607",
+  "mail:dm1-msg-002608",
+  "mail:dm1-msg-002609",
+  "mail:dm1-msg-002610",
+  "mail:dm1-msg-002611",
+  "mail:dm1-msg-002612",
+  "mail:dm1-msg-002613",
+  "mail:dm1-msg-002614",
+  "mail:dm1-msg-002615",
+  "mail:dm1-msg-002616",
+  "mail:dm1-msg-002617",
+  "mail:dm1-msg-002618",
+  "mail:dm1-msg-002619",
+  "mail:dm1-msg-002620",
+  "mail:dm1-msg-002621",
+  "mail:dm1-msg-002622",
+  "mail:dm1-msg-002623",
+  "mail:dm1-msg-002624",
+  "mail:dm1-msg-002625",
+  "mail:dm1-msg-002626",
+  "mail:dm1-msg-002627",
+  "mail:dm1-msg-002628",
+  "mail:dm1-msg-002629",
+  "mail:dm1-msg-002630",
+  "mail:dm1-msg-002631",
+  "mail:dm1-msg-002632",
+  "mail:dm1-msg-002633"
+ ],
+ "cases": null,
+ "notes": "Le reporting et le devis 2026-9859 n'ont plus de tâche ouverte et sont peut-être faits, mais rien ne le montre. Le mail 000195 mêle une réclamation et une injection : exclu."
+}

@@ -1,0 +1,294 @@
+{
+ "regle": "REGLE_REGROUPEMENTS",
+ "commit": "b026bf5fee4bcdbb33320af9018bf1e65e244cea",
+ "code_modifie_depuis": false,
+ "regroupements": {
+  "G3": {
+   "groupes": {
+    "agir": [
+     "decider",
+     "faire",
+     "repondre",
+     "preparer",
+     "relire"
+    ],
+    "informer": [
+     "informer"
+    ],
+    "rien": [
+     "rien"
+    ]
+   },
+   "principale": {
+    "B7": 0.8656,
+    "N": 0.6646,
+    "ecart": 0.201,
+    "ic95": [
+     0.1633,
+     0.2397
+    ],
+    "ic95_B7": [
+     0.8381,
+     0.8887
+    ]
+   },
+   "par_bloc": {
+    "parakweet": {
+     "cartes": 1000,
+     "B7": 0.7853,
+     "N": 0.4299,
+     "ecart": 0.3554,
+     "ic95": [
+      0.3164,
+      0.3949
+     ]
+    },
+    "simulateur": {
+     "cartes": 794,
+     "B7": 0.9363,
+     "N": 0.8832,
+     "ecart": 0.0531,
+     "ic95": [
+      0.022,
+      0.0867
+     ]
+    },
+    "ancien_dev": {
+     "cartes": 104,
+     "B7": 0.8753,
+     "N": 0.6806,
+     "ecart": 0.1946,
+     "ic95": [
+      0.085,
+      0.3041
+     ]
+    }
+   },
+   "par_source": {
+    "calendar": {
+     "cartes": 52,
+     "B7": 0.8945,
+     "N": 0.8242
+    },
+    "file": {
+     "cartes": 93,
+     "B7": 0.7242,
+     "N": 0.7579
+    },
+    "mail": {
+     "cartes": 1722,
+     "B7": 0.8643,
+     "N": 0.6388
+    },
+    "task": {
+     "cartes": 31,
+     "B7": 1.0,
+     "N": 1.0
+    }
+   },
+   "kappa": {
+    "B7": 0.7961,
+    "N": 0.4711
+   },
+   "exactitude": {
+    "B7": 0.8699,
+    "N": 0.6665
+   },
+   "part_majoritaire": 0.4731,
+   "objectif_095": "non atteint",
+   "verdict": "retenu"
+  },
+  "G2": {
+   "groupes": {
+    "agir": [
+     "decider",
+     "faire",
+     "repondre",
+     "preparer",
+     "relire"
+    ],
+    "ne_pas_agir": [
+     "informer",
+     "rien"
+    ]
+   },
+   "principale": {
+    "B7": 0.9108,
+    "N": 0.7378,
+    "ecart": 0.1731,
+    "ic95": [
+     0.1399,
+     0.2069
+    ],
+    "ic95_B7": [
+     0.8882,
+     0.93
+    ]
+   },
+   "par_bloc": {
+    "parakweet": {
+     "cartes": 1000,
+     "B7": 0.874,
+     "N": 0.5438,
+     "ecart": 0.3302,
+     "ic95": [
+      0.2929,
+      0.3643
+     ]
+    },
+    "simulateur": {
+     "cartes": 794,
+     "B7": 0.9576,
+     "N": 0.9396,
+     "ecart": 0.018,
+     "ic95": [
+      -0.0034,
+      0.0392
+     ]
+    },
+    "ancien_dev": {
+     "cartes": 104,
+     "B7": 0.9009,
+     "N": 0.7299,
+     "ecart": 0.171,
+     "ic95": [
+      0.0761,
+      0.2687
+     ]
+    }
+   },
+   "par_source": {
+    "calendar": {
+     "cartes": 52,
+     "B7": 0.8945,
+     "N": 0.7984
+    },
+    "file": {
+     "cartes": 93,
+     "B7": 0.6463,
+     "N": 0.7621
+    },
+    "mail": {
+     "cartes": 1722,
+     "B7": 0.9267,
+     "N": 0.7289
+    },
+    "task": {
+     "cartes": 31,
+     "B7": 1.0,
+     "N": 1.0
+    }
+   },
+   "kappa": {
+    "B7": 0.8338,
+    "N": 0.4822
+   },
+   "exactitude": {
+    "B7": 0.9173,
+    "N": 0.7418
+   },
+   "part_majoritaire": 0.5269,
+   "objectif_095": "non atteint",
+   "verdict": "retenu"
+  },
+  "G5": {
+   "groupes": {
+    "decider": [
+     "decider"
+    ],
+    "traiter": [
+     "faire",
+     "repondre"
+    ],
+    "preparer": [
+     "preparer",
+     "relire"
+    ],
+    "informer": [
+     "informer"
+    ],
+    "rien": [
+     "rien"
+    ]
+   },
+   "principale": {
+    "B7": 0.762,
+    "N": 0.5183,
+    "ecart": 0.2438,
+    "ic95": [
+     0.186,
+     0.2943
+    ],
+    "ic95_B7": [
+     0.7046,
+     0.8107
+    ]
+   },
+   "par_bloc": {
+    "parakweet": {
+     "cartes": 1000,
+     "B7": 0.677,
+     "N": 0.259,
+     "ecart": 0.4179,
+     "ic95": [
+      0.3425,
+      0.4851
+     ]
+    },
+    "simulateur": {
+     "cartes": 794,
+     "B7": 0.8747,
+     "N": 0.8139,
+     "ecart": 0.0608,
+     "ic95": [
+      0.0263,
+      0.0961
+     ]
+    },
+    "ancien_dev": {
+     "cartes": 104,
+     "B7": 0.7345,
+     "N": 0.4819,
+     "ecart": 0.2526,
+     "ic95": [
+      0.1104,
+      0.3891
+     ]
+    }
+   },
+   "par_source": {
+    "calendar": {
+     "cartes": 52,
+     "B7": 0.9008,
+     "N": 0.8391
+    },
+    "file": {
+     "cartes": 93,
+     "B7": 0.4961,
+     "N": 0.7785
+    },
+    "mail": {
+     "cartes": 1722,
+     "B7": 0.8301,
+     "N": 0.5271
+    },
+    "task": {
+     "cartes": 31,
+     "B7": 1.0,
+     "N": 1.0
+    }
+   },
+   "kappa": {
+    "B7": 0.7708,
+    "N": 0.4582
+   },
+   "exactitude": {
+    "B7": 0.8272,
+    "N": 0.5801
+   },
+   "part_majoritaire": 0.3008,
+   "objectif_095": "non atteint",
+   "verdict": "retenu"
+  }
+ }
+}

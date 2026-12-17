@@ -1,0 +1,68 @@
+{
+ "V": {
+  "regle": "REGLE_CONSIGNE",
+  "commit": "d1152b3904d06ebba4262c6c59d9358bb5ef4aad",
+  "code_modifie_depuis": false,
+  "empreintes": {
+   "V1": "61cced2ff61189293c91f64df190fe06a631b3d8a80b84da02273b46213b1a4f",
+   "V2": "12a3b8c0fff3b626d1f29a14df26bede49970f5b8f0a5ef8a1899e082385a73f",
+   "R": "0d463150f48ad31b0cafc0ec3d99aaa1c5d5b358e35875fdaac9992d45cb006c",
+   "A": "6523a216ef7bea065808a6a5a950042075a7019243639b747845fcd6bde68d30"
+  },
+  "cartes": 600,
+  "ecarts_a_B7": {
+   "V1": {
+    "a": 0.8882,
+    "b": 0.8587,
+    "ecart": 0.0294,
+    "ic95": [
+     0.0105,
+     0.0506
+    ]
+   },
+   "V2": {
+    "a": 0.9233,
+    "b": 0.8587,
+    "ecart": 0.0646,
+    "ic95": [
+     0.0411,
+     0.0892
+    ]
+   }
+  },
+  "retenus": {
+   "V1": true,
+   "V2": true
+  },
+  "V2_contre_V1": {
+   "a": 0.9233,
+   "b": 0.8882,
+   "ecart": 0.0352,
+   "ic95": [
+    0.0186,
+    0.0547
+   ]
+  },
+  "consigne_retenue": "V2",
+  "par_source": {
+   "B7": {
+    "calendar": 0.9699,
+    "file": 0.5976,
+    "mail": 0.8981,
+    "task": 0.8039
+   },
+   "V1": {
+    "calendar": 1.0,
+    "file": 0.5391,
+    "mail": 0.9161,
+    "task": 0.893
+   },
+   "V2": {
+    "calendar": 1.0,
+    "file": 0.7743,
+    "mail": 0.9358,
+    "task": 0.8773
+   }
+  }
+ }
+}

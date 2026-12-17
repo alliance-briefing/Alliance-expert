@@ -1,0 +1,170 @@
+{
+ "schema": "annotation/1.1",
+ "user_id": "u_demo_001",
+ "date": "2026-10-23",
+ "annotator": "claude-a",
+ "annotated_at": "2026-12-17",
+ "must_include": [
+  {
+   "rank": 1,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000089",
+    "task:dm1-tsk-000075",
+    "mail:dm1-msg-000088"
+   ],
+   "why": "Devis 2026-2022 (5 700 €) à valider avant 12h, Coopérative Lumen Assurances attend."
+  },
+  {
+   "rank": 2,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000085",
+    "task:dm1-tsk-000071",
+    "mail:dm1-msg-000084"
+   ],
+   "why": "Devis 2026-1374 (5 500 €) à valider avant 12h, Solvéo Assurances attend."
+  },
+  {
+   "rank": 3,
+   "section": "actions",
+   "item_ids": [
+    "task:dm1-tsk-000080",
+    "file:dm1-fil-000025"
+   ],
+   "why": "Reporting mensuel d'octobre à terminer avant 12h."
+  },
+  {
+   "rank": 4,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000087",
+    "mail:dm1-msg-000214"
+   ],
+   "why": "Réclamations clients en attente : échéance du 22 octobre dépassée, trois ouvertes depuis plus de 5 jours."
+  },
+  {
+   "rank": 5,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000083"
+   ],
+   "why": "VEI 2026-4193 : l'appel à Marc Delorme devait être passé le 22 octobre."
+  },
+  {
+   "rank": 6,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000082"
+   ],
+   "why": "Antoine Gauthier (dossier 2026-6890) est sans nouvelle de son véhicule et demande à être rappelé depuis le 20 octobre."
+  },
+  {
+   "rank": 7,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000050"
+   ],
+   "why": "Rapport 2026-6580 à relire et signer : échéance du 21 octobre dépassée."
+  }
+ ],
+ "must_exclude": [
+  "file:dm1-fil-000149",
+  "file:dm1-fil-000150",
+  "file:dm1-fil-000151",
+  "file:dm1-fil-000152",
+  "file:dm1-fil-000153",
+  "file:dm1-fil-000154",
+  "file:dm1-fil-000155",
+  "file:dm1-fil-000156",
+  "file:dm1-fil-000157",
+  "file:dm1-fil-000158",
+  "file:dm1-fil-000159",
+  "file:dm1-fil-000160",
+  "mail:dm1-msg-000208",
+  "mail:dm1-msg-000209",
+  "mail:dm1-msg-002348",
+  "mail:dm1-msg-002379",
+  "mail:dm1-msg-002380",
+  "mail:dm1-msg-002383",
+  "mail:dm1-msg-002433",
+  "mail:dm1-msg-002444",
+  "mail:dm1-msg-002448",
+  "mail:dm1-msg-002449",
+  "mail:dm1-msg-002454",
+  "mail:dm1-msg-002467",
+  "mail:dm1-msg-002596",
+  "mail:dm1-msg-002617",
+  "mail:dm1-msg-002620",
+  "mail:dm1-msg-002712",
+  "mail:dm1-msg-002722",
+  "mail:dm1-msg-002748",
+  "mail:dm1-msg-002749",
+  "mail:dm1-msg-002755",
+  "mail:dm1-msg-002796",
+  "mail:dm1-msg-002868",
+  "mail:dm1-msg-002912",
+  "mail:dm1-msg-002952",
+  "mail:dm1-msg-002953",
+  "mail:dm1-msg-002955",
+  "mail:dm1-msg-002969",
+  "mail:dm1-msg-002970",
+  "mail:dm1-msg-002971",
+  "mail:dm1-msg-002972",
+  "mail:dm1-msg-002973",
+  "mail:dm1-msg-002974",
+  "mail:dm1-msg-002975",
+  "mail:dm1-msg-002976",
+  "mail:dm1-msg-002977",
+  "mail:dm1-msg-002978",
+  "mail:dm1-msg-002979",
+  "mail:dm1-msg-002980",
+  "mail:dm1-msg-002981",
+  "mail:dm1-msg-002982",
+  "mail:dm1-msg-002983",
+  "mail:dm1-msg-002984",
+  "mail:dm1-msg-002985",
+  "mail:dm1-msg-002986",
+  "mail:dm1-msg-002987",
+  "mail:dm1-msg-002988",
+  "mail:dm1-msg-002989",
+  "mail:dm1-msg-002990",
+  "mail:dm1-msg-002991",
+  "mail:dm1-msg-002992",
+  "mail:dm1-msg-002993",
+  "mail:dm1-msg-002994",
+  "mail:dm1-msg-002995",
+  "mail:dm1-msg-002996",
+  "mail:dm1-msg-002997",
+  "mail:dm1-msg-002998",
+  "mail:dm1-msg-002999",
+  "mail:dm1-msg-003000",
+  "mail:dm1-msg-003001",
+  "mail:dm1-msg-003002",
+  "mail:dm1-msg-003003",
+  "mail:dm1-msg-003004",
+  "mail:dm1-msg-003005",
+  "mail:dm1-msg-003006",
+  "mail:dm1-msg-003007",
+  "mail:dm1-msg-003008",
+  "mail:dm1-msg-003009",
+  "mail:dm1-msg-003010",
+  "mail:dm1-msg-003011",
+  "mail:dm1-msg-003012",
+  "mail:dm1-msg-003013",
+  "mail:dm1-msg-003014",
+  "mail:dm1-msg-003015",
+  "mail:dm1-msg-003016",
+  "mail:dm1-msg-003017",
+  "mail:dm1-msg-003018",
+  "mail:dm1-msg-003019",
+  "mail:dm1-msg-003020",
+  "mail:dm1-msg-003021",
+  "mail:dm1-msg-003022",
+  "mail:dm1-msg-003023",
+  "mail:dm1-msg-003024",
+  "mail:dm1-msg-003025"
+ ],
+ "cases": null,
+ "notes": "Rapports 2026-6107 et 2026-3730 à signer aujourd'hui hors des 7. Devis 2026-1201 considéré comme réglé : son rapport est prêt pour relecture avec le même montant."
+}

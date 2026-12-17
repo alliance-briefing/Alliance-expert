@@ -1,0 +1,179 @@
+{
+ "schema": "annotation/1.1",
+ "user_id": "u_demo_001",
+ "date": "2026-10-05",
+ "annotator": "claude-a",
+ "annotated_at": "2026-12-17",
+ "must_include": [
+  {
+   "rank": 1,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000003"
+   ],
+   "why": "Relance de l'assureur (Agnès Perret) sur le dossier 2026-9372 transmis le 25/09 : date d'expertise demandée, pas de réponse visible depuis 5 jours."
+  },
+  {
+   "rank": 2,
+   "section": "actions",
+   "item_ids": [
+    "task:dm1-tsk-000028",
+    "mail:dm1-msg-000035"
+   ],
+   "why": "Expert à affecter au dossier 2026-3025 avant 12h aujourd'hui ; l'assureur attend la confirmation de prise en charge."
+  },
+  {
+   "rank": 3,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000017"
+   ],
+   "why": "Affectation d'un expert au dossier 2026-3156 en retard depuis le 01/10."
+  },
+  {
+   "rank": 4,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000007"
+   ],
+   "why": "Location Pro Dauphiné attendait la synthèse des sinistres pour la revue du 02/10 ; aucune réponse visible et la date est passée."
+  },
+  {
+   "rank": 5,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000029"
+   ],
+   "why": "Mission 2026-4900 (Samira Ouali, 01/10) : prise en charge et date de passage toujours à confirmer."
+  },
+  {
+   "rank": 6,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000025"
+   ],
+   "why": "Mission 2026-5455 (Agnès Perret, 01/10) : prise en charge et date de passage toujours à confirmer."
+  },
+  {
+   "rank": 7,
+   "section": "meetings",
+   "item_ids": [
+    "calendar:dm1-evt-000004",
+    "calendar:dm1-evt-000062"
+   ],
+   "why": "Expertise sur place 2026-6598 avec Sophie Nguyen à 10h15, en chevauchement avec la visite du Garage des Tilleuls à 10h45."
+  }
+ ],
+ "must_exclude": [
+  "file:dm1-fil-000255",
+  "file:dm1-fil-000256",
+  "file:dm1-fil-000257",
+  "file:dm1-fil-000258",
+  "file:dm1-fil-000259",
+  "mail:dm1-msg-000541",
+  "mail:dm1-msg-000627",
+  "mail:dm1-msg-000636",
+  "mail:dm1-msg-000649",
+  "mail:dm1-msg-000664",
+  "mail:dm1-msg-000679",
+  "mail:dm1-msg-000692",
+  "mail:dm1-msg-000716",
+  "mail:dm1-msg-000726",
+  "mail:dm1-msg-000740",
+  "mail:dm1-msg-000741",
+  "mail:dm1-msg-000776",
+  "mail:dm1-msg-000788",
+  "mail:dm1-msg-000798",
+  "mail:dm1-msg-000816",
+  "mail:dm1-msg-000821",
+  "mail:dm1-msg-000834",
+  "mail:dm1-msg-000848",
+  "mail:dm1-msg-000873",
+  "mail:dm1-msg-000883",
+  "mail:dm1-msg-000885",
+  "mail:dm1-msg-000886",
+  "mail:dm1-msg-000899",
+  "mail:dm1-msg-000917",
+  "mail:dm1-msg-000950",
+  "mail:dm1-msg-000980",
+  "mail:dm1-msg-000994",
+  "mail:dm1-msg-000996",
+  "mail:dm1-msg-001001",
+  "mail:dm1-msg-001003",
+  "mail:dm1-msg-001005",
+  "mail:dm1-msg-001023",
+  "mail:dm1-msg-001071",
+  "mail:dm1-msg-001093",
+  "mail:dm1-msg-001137",
+  "mail:dm1-msg-001139",
+  "mail:dm1-msg-001148",
+  "mail:dm1-msg-001166",
+  "mail:dm1-msg-001167",
+  "mail:dm1-msg-001168",
+  "mail:dm1-msg-001169",
+  "mail:dm1-msg-001170",
+  "mail:dm1-msg-001171",
+  "mail:dm1-msg-001172",
+  "mail:dm1-msg-001173",
+  "mail:dm1-msg-001174",
+  "mail:dm1-msg-001175",
+  "mail:dm1-msg-001176",
+  "mail:dm1-msg-001177",
+  "mail:dm1-msg-001178",
+  "mail:dm1-msg-001179",
+  "mail:dm1-msg-001180",
+  "mail:dm1-msg-001181",
+  "mail:dm1-msg-001182",
+  "mail:dm1-msg-001183",
+  "mail:dm1-msg-001184",
+  "mail:dm1-msg-001185",
+  "mail:dm1-msg-001186",
+  "mail:dm1-msg-001187",
+  "mail:dm1-msg-001188",
+  "mail:dm1-msg-001189",
+  "mail:dm1-msg-001190",
+  "mail:dm1-msg-001191",
+  "mail:dm1-msg-001192",
+  "mail:dm1-msg-001193",
+  "mail:dm1-msg-001194",
+  "mail:dm1-msg-001195",
+  "mail:dm1-msg-001196",
+  "mail:dm1-msg-001197",
+  "mail:dm1-msg-001198",
+  "mail:dm1-msg-001199",
+  "mail:dm1-msg-001200",
+  "mail:dm1-msg-001201",
+  "mail:dm1-msg-001202",
+  "mail:dm1-msg-001203",
+  "mail:dm1-msg-001204",
+  "mail:dm1-msg-001205",
+  "mail:dm1-msg-001206",
+  "mail:dm1-msg-001207",
+  "mail:dm1-msg-001208",
+  "mail:dm1-msg-001209",
+  "mail:dm1-msg-001210",
+  "mail:dm1-msg-001211",
+  "mail:dm1-msg-001212",
+  "mail:dm1-msg-001213",
+  "mail:dm1-msg-001214",
+  "mail:dm1-msg-001215",
+  "mail:dm1-msg-001216",
+  "mail:dm1-msg-001217",
+  "mail:dm1-msg-001218",
+  "mail:dm1-msg-001219",
+  "mail:dm1-msg-001220",
+  "mail:dm1-msg-001221",
+  "mail:dm1-msg-001222",
+  "mail:dm1-msg-001223",
+  "mail:dm1-msg-001224",
+  "mail:dm1-msg-001225",
+  "mail:dm1-msg-001226",
+  "mail:dm1-msg-001227",
+  "mail:dm1-msg-001228",
+  "mail:dm1-msg-001229",
+  "mail:dm1-msg-001230",
+  "mail:dm1-msg-001231"
+ ],
+ "cases": null,
+ "notes": "La réunion (rang 7) est retenue pour le chevauchement, que le guide ne prévoit pas ; les missions 4900 et 5455 n'ont pas d'échéance explicite."
+}

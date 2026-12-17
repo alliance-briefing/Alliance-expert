@@ -1,0 +1,176 @@
+{
+ "schema": "annotation/1.1",
+ "user_id": "u_demo_001",
+ "date": "2026-11-12",
+ "annotator": "claude-a",
+ "annotated_at": "2026-12-17",
+ "must_include": [
+  {
+   "rank": 1,
+   "section": "meetings",
+   "item_ids": [
+    "calendar:dm1-evt-000024",
+    "task:dm1-tsk-000149"
+   ],
+   "why": "Point cellule anti-fraude 2026-1335 à 10h00 : photos et rapport préliminaire toujours pas transmis, échéance 8h00 dépassée."
+  },
+  {
+   "rank": 2,
+   "section": "meetings",
+   "item_ids": [
+    "calendar:dm1-evt-000025",
+    "task:dm1-tsk-000157",
+    "file:dm1-fil-000048"
+   ],
+   "why": "Point cellule anti-fraude 2026-8222 à 15h15 : photos et rapport préliminaire à transmettre avant 13h15."
+  },
+  {
+   "rank": 3,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000234"
+   ],
+   "why": "Réclamation 2026-8190 : le client conteste formellement le montant et demande une contre-expertise, sans réponse visible depuis le 05/11."
+  },
+  {
+   "rank": 4,
+   "section": "overdue",
+   "item_ids": [
+    "mail:dm1-msg-000171",
+    "task:dm1-tsk-000150"
+   ],
+   "why": "Mission 2026-1901 : expert non affecté depuis le 10/11 12h, l'assureur attend la prise en charge et une date de passage."
+  },
+  {
+   "rank": 5,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000146"
+   ],
+   "why": "Client Pierre-Yves Morin (2026-8962) attend un rappel depuis le 05/11, mail non lu."
+  },
+  {
+   "rank": 6,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000154",
+    "task:dm1-tsk-000138"
+   ],
+   "why": "Trois réclamations clients ouvertes depuis plus de 5 jours, tâche en retard depuis le 06/11."
+  },
+  {
+   "rank": 7,
+   "section": "meetings",
+   "item_ids": [
+    "calendar:dm1-evt-000021"
+   ],
+   "why": "Revue trimestrielle avec le client Location Pro Dauphiné à 16h15, rendez-vous inhabituel à préparer."
+  }
+ ],
+ "must_exclude": [
+  "mail:dm1-msg-000212",
+  "mail:dm1-msg-000213",
+  "mail:dm1-msg-004428",
+  "mail:dm1-msg-004437",
+  "mail:dm1-msg-004462",
+  "mail:dm1-msg-004488",
+  "mail:dm1-msg-004558",
+  "mail:dm1-msg-004648",
+  "mail:dm1-msg-004763",
+  "mail:dm1-msg-004769",
+  "mail:dm1-msg-004781",
+  "mail:dm1-msg-004807",
+  "mail:dm1-msg-004823",
+  "mail:dm1-msg-004840",
+  "mail:dm1-msg-004898",
+  "mail:dm1-msg-004910",
+  "mail:dm1-msg-004918",
+  "mail:dm1-msg-004923",
+  "mail:dm1-msg-004935",
+  "mail:dm1-msg-004965",
+  "mail:dm1-msg-005000",
+  "mail:dm1-msg-005007",
+  "mail:dm1-msg-005017",
+  "mail:dm1-msg-005037",
+  "mail:dm1-msg-005038",
+  "mail:dm1-msg-005039",
+  "mail:dm1-msg-005040",
+  "mail:dm1-msg-005041",
+  "mail:dm1-msg-005042",
+  "mail:dm1-msg-005043",
+  "mail:dm1-msg-005044",
+  "mail:dm1-msg-005045",
+  "mail:dm1-msg-005046",
+  "mail:dm1-msg-005047",
+  "mail:dm1-msg-005048",
+  "mail:dm1-msg-005049",
+  "mail:dm1-msg-005050",
+  "mail:dm1-msg-005051",
+  "mail:dm1-msg-005052",
+  "mail:dm1-msg-005053",
+  "mail:dm1-msg-005054",
+  "mail:dm1-msg-005055",
+  "mail:dm1-msg-005056",
+  "mail:dm1-msg-005057",
+  "mail:dm1-msg-005058",
+  "mail:dm1-msg-005059",
+  "mail:dm1-msg-005060",
+  "mail:dm1-msg-005061",
+  "mail:dm1-msg-005062",
+  "mail:dm1-msg-005063",
+  "mail:dm1-msg-005064",
+  "mail:dm1-msg-005065",
+  "mail:dm1-msg-005066",
+  "mail:dm1-msg-005067",
+  "mail:dm1-msg-005068",
+  "mail:dm1-msg-005069",
+  "mail:dm1-msg-005070",
+  "mail:dm1-msg-005071",
+  "mail:dm1-msg-005072",
+  "mail:dm1-msg-005073",
+  "mail:dm1-msg-005074",
+  "mail:dm1-msg-005075",
+  "mail:dm1-msg-005076",
+  "mail:dm1-msg-005077",
+  "mail:dm1-msg-005078",
+  "mail:dm1-msg-005079",
+  "mail:dm1-msg-005080",
+  "mail:dm1-msg-005081",
+  "mail:dm1-msg-005082",
+  "mail:dm1-msg-005083",
+  "mail:dm1-msg-005084",
+  "mail:dm1-msg-005085",
+  "mail:dm1-msg-005086",
+  "mail:dm1-msg-005087",
+  "mail:dm1-msg-005088",
+  "mail:dm1-msg-005089",
+  "mail:dm1-msg-005090",
+  "mail:dm1-msg-005091",
+  "mail:dm1-msg-005092",
+  "mail:dm1-msg-005093",
+  "mail:dm1-msg-005094",
+  "mail:dm1-msg-005095",
+  "mail:dm1-msg-005096",
+  "mail:dm1-msg-005097",
+  "mail:dm1-msg-005098",
+  "mail:dm1-msg-005099",
+  "mail:dm1-msg-005100",
+  "mail:dm1-msg-005101",
+  "mail:dm1-msg-005102",
+  "mail:dm1-msg-005103",
+  "mail:dm1-msg-005104",
+  "mail:dm1-msg-005105",
+  "mail:dm1-msg-005106",
+  "mail:dm1-msg-005107",
+  "mail:dm1-msg-005108",
+  "mail:dm1-msg-005109",
+  "mail:dm1-msg-005110",
+  "mail:dm1-msg-005111",
+  "mail:dm1-msg-005112",
+  "mail:dm1-msg-005113",
+  "mail:dm1-msg-005114",
+  "mail:dm1-msg-005115"
+ ],
+ "cases": null,
+ "notes": "Hors liste : 2026-4191 (affectation en retard, mais un rapport du 10/11 existe déjà), 2026-4439 à affecter avant 12h, rapport 2026-2745 en retard. Section des points fraude (réunion ou action) discutable."
+}

@@ -70,6 +70,13 @@ uv run python -m packages.analyse.guard.trace b_2026-10-07_u_demo_001 2 --sectio
 - `ALLIANCE_SCORE=regles` (défaut depuis M9, voir plus bas) : score par règles seul ; `appris` : score de M8 et sélection de M9. Si le modèle manque ou
   échoue, le brief garde les règles et l'annonce dans `warnings`. Les tests tournent par
   défaut avec les règles (`conftest.py` à la racine) ; ceux du score appris passent un faux modèle.
+- `ALLIANCE_COMPRENDRE=qwen` (défaut `n`) : la compréhension vient des réponses de Qwen4 calculées
+  à l'avance, lues dans `ALLIANCE_QWEN_CACHE` (défaut : le fichier V4 de `~/.cache`), avec repli
+  sur N puis sur les règles. Active le score appris, sauf si `ALLIANCE_SCORE=regles` est écrit
+  explicitement. Résultats et limites : `docs/fiche-modele.md`, section Qwen4.
+- Les affaires sont ordonnées par un classement appris sur des journées (`python -m
+  packages.analyse.scoring.ml.classer_brief --apprendre`). `scoring/ml/liste_brief.py --passer
+  directe|reflexion` rejoue l'essai, écarté, où Qwen classe la journée entière.
 - Coût mesuré (démo du 07/10, CPU) : 3,3 s pour le premier brief (chargement du modèle), puis
   1,7 s. L'image Docker embarque le modèle (`FASTEMBED_CACHE_PATH=/app/.models`).
 - `generator.llm` : `"MiniLM (score de priorité appris)"` (modèle dans `llm_version`) quand le

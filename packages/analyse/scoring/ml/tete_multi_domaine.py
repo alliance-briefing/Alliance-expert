@@ -27,6 +27,7 @@ Encodeurs plus gros (serveur GPU de l'école, `encoder_gpu.py`) :
     (serveur) python3 encoder_gpu.py textes.jsonl sortie
     uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --importer <e5.npz> e5
     uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --encodeurs
+    uv run python -m packages.analyse.scoring.ml.tete_multi_domaine --e5-action
 
 La règle de décision (`REGLE`, `verdict`) est écrite et commitée avant toute mesure de l'union,
 validée par Théo le 09/12.
@@ -36,6 +37,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections import Counter
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -100,6 +102,58 @@ REGLE_ENCODEUR = {
 }
 
 
+# Essai du 16/12, validé par Théo avant toute mesure : e5 gelé avec les 7 actions de N. Aveugle
+# sur l'action en 7 classes ; e5 avait déjà été mesuré sur le dev pour la question binaire.
+REGLE_E5_ACTION = {
+    "modele": "e5 gelé + fiche, une régression sur 7 actions, simulateur seul, réglage de N "
+    "(rapport du levier 2), rien de réglé sur le dev",
+    "mesure": "F1 macro de l'action sur le dev, même calcul que N, une seule mesure",
+    "retenu": "borne basse de l'intervalle apparié de l'écart (e5 − N) au-dessus de 0",
+    "sinon": "non concluant, ou moins bon si la borne haute est sous 0",
+    "descriptif": "F1 sur les classes présentes dans la vérité, exactitude, origine, par classe",
+    "portee": "une piste, pas une livraison : e5 est ~10 fois plus lent sur processeur",
+}
+
+
+def verdict_e5_action(low: float, high: float) -> str:
+    """Le verdict de REGLE_E5_ACTION d'après l'intervalle apparié de l'écart e5 − N."""
+    if low > 0:
+        return "retenu"
+    return "moins bon" if high < 0 else "non concluant"
+
+
+# Quatrième règle, validée par Théo le 09/12 avant tout apprentissage : N′, même forme que N
+# (MiniLM, texte normalisé, fiche, une régression par cible, mêmes réglages et même seuil
+# d'alerte, lus dans le rapport du levier 2), appris sur le simulateur + 1 000 phrases Parakweet
+# annotées en sept actions par Claude selon le guide (sans rejugement humain, décision de Théo
+# et David). Aveugle : aucune mesure de N′ avant ce commit.
+REGLE_N_PRIME = {
+    "modele": "N re-appris sur simulateur + 1 000 phrases Parakweet annotées, union simple, "
+    "réglages et seuil d'alerte de N (rapport du levier 2), rien de réglé sur le dev",
+    "perte_f1_action_dev_max": 0.03,  # F1 macro de l'action, dev, face à N
+    "gain_auc_parakweet_min": 0.15,  # AUC « demande », Parakweet tenu à part, face à N
+    "alertes": "N′ ne rate sur le dev aucune alerte que N trouve",
+    "bruit": "« dev non concluant » si la borne basse de l'écart apparié du F1 action est "
+    "sous −0,03",
+    "branchement": "si retenu : une lecture de T-gen et T-démo (accord de Théo à part), "
+    "contrôle du prioriseur M8, ancien N gardé à côté ; mode par défaut inchangé (règles)",
+}
+N_PRIME_PATH = Path(__file__).with_name("comprendre_candidat_nprime.npz")
+
+
+def verdict_n_prime(f1_gap: float, f1_gap_low: float, auc_gain: float, alerts_missed: int) -> str:
+    """Le verdict de N′ face à N (écarts N′ − N), seuils de REGLE_N_PRIME."""
+    if (
+        f1_gap < -REGLE_N_PRIME["perte_f1_action_dev_max"]
+        or auc_gain < REGLE_N_PRIME["gain_auc_parakweet_min"]
+        or alerts_missed > 0
+    ):
+        return "rejeté"
+    if f1_gap_low < -REGLE_N_PRIME["perte_f1_action_dev_max"]:
+        return "retenu, dev non concluant"
+    return "retenu"
+
+
 def verdict(dev_gap: float, dev_gap_low: float, parakweet_gain: float, rule: dict = REGLE) -> str:
     """Le verdict d'une union face à sa base : écarts d'AUC union − base, seuils de `rule`."""
     if dev_gap < -rule["perte_dev_max"] or parakweet_gain < rule["gain_parakweet_min"]:
@@ -153,6 +207,132 @@ def parakweet_card(sentence: str, n: int) -> dict:
         "fields": [["De", "collègue"], ["À", "vous (destinataire direct)"]],
         "text": sentence,
     }
+
+
+# --- annotation des sept actions sur Parakweet (décision du 09/12) ------------------------------
+
+ANNOTATION_DIR = PARAKWEET_DIR / "annotation"  # hors du dépôt : phrases et étiquettes
+ANNOTATION_SIZE = 1000
+
+
+def annotation_sample(y: np.ndarray, n: int = ANNOTATION_SIZE, seed: int = SEED) -> np.ndarray:
+    """Indices des phrases à annoter : parmi les 80 % d'apprentissage seulement (le tenu à part
+    reste intact pour la mesure), moitié de chaque étiquette Parakweet, ordre mélangé."""
+    rng = np.random.default_rng(seed + 1)
+    train = ~holdout(y)
+    chosen = [rng.choice(np.flatnonzero(train & (y == c)), n // 2, replace=False) for c in (0, 1)]
+    return rng.permutation(np.concatenate(chosen))
+
+
+SHORT_ACTIONS = {
+    "r": "repondre",
+    "f": "faire",
+    "d": "decider",
+    "p": "preparer",
+    "l": "relire",
+    "i": "informer",
+    "x": "rien",
+}
+SHORT_URGENCIES = {"u": "urgent", "n": "normal", "s": "sans_urgence"}
+
+
+def load_annotations(out: Path = ANNOTATION_DIR) -> dict[int, dict[str, str]]:
+    """Les étiquettes de Claude, lots `lot_*.txt` : `pk-<indice> <action> <urgence> <alerte>`
+    en codes courts (SHORT_ACTIONS, SHORT_URGENCIES, 0 ou 1). Refuse un doublon ou un code
+    inconnu, et un lot qui ne couvre pas exactement le tirage."""
+    labels: dict[int, dict[str, str]] = {}
+    for path in sorted(out.glob("lot_*.txt")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            key, action, urgency, alert = line.split()
+            index = int(key.removeprefix("pk-"))
+            if index in labels or alert not in ("0", "1"):
+                raise ValueError(f"{path.name} : ligne invalide {line!r}")
+            labels[index] = {
+                "action": SHORT_ACTIONS[action],
+                "urgence": SHORT_URGENCIES[urgency],
+                "alerte": "oui" if alert == "1" else "non",
+            }
+    drawn = (out / "a_annoter.tsv").read_text(encoding="utf-8").splitlines()
+    expected = {int(line.split("\t", 1)[0].removeprefix("pk-")) for line in drawn if line}
+    if set(labels) != expected:
+        raise ValueError(f"{len(expected ^ set(labels))} phrases manquantes ou en trop")
+    return labels
+
+
+def agreement(labels: dict[int, dict[str, str]], y: np.ndarray) -> dict:
+    """Accord entre la « demande » de Claude (action hors de informer et rien) et l'étiquette
+    humaine de Parakweet, découverte après l'annotation : exactitude, kappa de Cohen, matrice."""
+    idx = sorted(labels)
+    ours = np.array([labels[i]["action"] not in NOT_DEMAND for i in idx], dtype=int)
+    theirs = y[idx]
+    observed = float((ours == theirs).mean())
+    expected = float(ours.mean() * theirs.mean() + (1 - ours.mean()) * (1 - theirs.mean()))
+    by_action: dict[str, list[int]] = {}
+    for i in idx:
+        by_action.setdefault(labels[i]["action"], []).append(int(y[i]))
+    return {
+        "phrases": len(idx),
+        "exactitude": _r(observed),
+        "kappa": _r((observed - expected) / (1 - expected)),
+        "matrice": {
+            "demande_claude_oui_parakweet": int(((ours == 1) & (theirs == 1)).sum()),
+            "demande_claude_non_parakweet": int(((ours == 1) & (theirs == 0)).sum()),
+            "pas_demande_claude_oui_parakweet": int(((ours == 0) & (theirs == 1)).sum()),
+            "pas_demande_claude_non_parakweet": int(((ours == 0) & (theirs == 0)).sum()),
+        },
+        "par_action": {
+            a: {"n": len(v), "part_oui_parakweet": _r(np.mean(v))}
+            for a, v in sorted(by_action.items(), key=lambda kv: -len(kv[1]))
+        },
+        "urgence": dict(Counter(labels[i]["urgence"] for i in idx)),
+        "alertes": sum(labels[i]["alerte"] == "oui" for i in idx),
+    }
+
+
+THEO_SERIES = "parakweet-theo"
+THEO_SAMPLE = 100
+THEO_CONTEXT = (
+    "Vous êtes un manager, le matin du brief. Une seule phrase d'un mail reçu d'un collègue "
+    "(corpus public Enron, en anglais), sans le reste du mail : jugez ce que montre la phrase."
+)
+
+
+def export_theo_sample(
+    directory: Path = PARAKWEET_DIR, out: Path = ANNOTATION_DIR, n: int = THEO_SAMPLE
+) -> Path:
+    """La série que Théo rejuge à l'aveugle dans `annoter` (ni l'étiquette de Claude, ni celle
+    de Parakweet) : `n` phrases tirées au hasard parmi les annotées, hors du dépôt."""
+    from packages.analyse.scoring.ml.annoter import write_series
+
+    sentences, _ = load_parakweet(directory)
+    drawn = (out / "a_annoter.tsv").read_text(encoding="utf-8").splitlines()
+    indices = sorted(int(line.split("\t", 1)[0].removeprefix("pk-")) for line in drawn if line)
+    chosen = sorted(np.random.default_rng(SEED + 2).choice(indices, n, replace=False).tolist())
+    tasks = [
+        {
+            "task_id": f"pk-{i:05d}",
+            "kind": "element",
+            "context": THEO_CONTEXT,
+            "card": parakweet_card(" ".join(sentences[i].split()), i),
+            "pour": ["theo"],
+        }
+        for i in chosen
+    ]
+    path = out / f"{THEO_SERIES}.jsonl"
+    write_series(tasks, path)
+    return path
+
+
+def export_annotation(directory: Path = PARAKWEET_DIR, out: Path = ANNOTATION_DIR) -> int:
+    """Les phrases à annoter, SANS leur étiquette Parakweet (annotation à l'aveugle) :
+    `pk-<indice>` puis la phrase, une par ligne."""
+    sentences, y = load_parakweet(directory)
+    out.mkdir(parents=True, exist_ok=True)
+    lines = [f"pk-{i:05d}\t{' '.join(sentences[i].split())}" for i in annotation_sample(y).tolist()]
+    (out / "a_annoter.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return len(lines)
 
 
 # --- mesures -----------------------------------------------------------------------------------
@@ -434,6 +614,113 @@ def union_summary(result: dict) -> str:
     return "\n".join(lines)
 
 
+# --- N′ : N re-appris avec les phrases Parakweet annotées ----------------------------------------
+
+
+def annotated_codes(labels: dict[int, dict[str, str]], target: str) -> np.ndarray:
+    """Les étiquettes de Claude d'une cible, en codes de C.TARGETS, dans l'ordre des indices."""
+    return np.array([C.TARGETS[target].index(labels[i][target]) for i in sorted(labels)])
+
+
+def n_prime(
+    embedder: Embedder | None = None,
+    cache: VectorCache | None = None,
+    model_path: Path = C.CANDIDATE_PATH,
+    report_path: Path = C.TEXT_REPORT_PATH,
+    directory: Path = PARAKWEET_DIR,
+    annotations: Path = ANNOTATION_DIR,
+    series: Path = C.SERIES,
+    corpora: dict[str, Path] = C.CORPORA,
+    out_path: Path = N_PRIME_PATH,
+    log: Callable[[str], None] = lambda _: None,
+) -> dict:
+    """Quatrième règle : N′ appris sur le simulateur et les phrases annotées, avec les réglages
+    de N, puis mesuré face à N sur le dev (F1 de l'action, alertes) et sur Parakweet tenu à
+    part (AUC « demande »). N′ est enregistré à part : `comprendre_candidat.npz` ne change pas."""
+    embedder = embedder or FastEmbedder(DEFAULT_MODEL)
+    cache = cache or VectorCache(cache_path(embedder))
+    variant = json.loads(report_path.read_text(encoding="utf-8"))["variantes"][C.CANDIDATE]
+    fiche, texte = variant["fiche"], variant["texte"]
+    reference = C.Reference.load(model_path)
+    if (reference.fiche, reference.texte) != (fiche, texte):
+        raise ValueError("N et le rapport du levier 2 ne disent pas la même entrée")
+
+    def design(cards: Sequence[dict]) -> np.ndarray:
+        return C.design(cards, embedder, fiche, cache, texte)
+
+    log("simulateur…")
+    examples, _ = C.training_examples(corpora)
+    X_sim = design([e.card for e in examples])
+    sentences, y_pk = load_parakweet(directory)
+    labels = load_annotations(annotations)
+    held = holdout(y_pk)
+    if held[sorted(labels)].any():
+        raise ValueError("une phrase annotée est dans le tenu à part")
+    X_ann = design([parakweet_card(sentences[i], i) for i in sorted(labels)])
+    X = np.vstack([X_sim, X_ann])
+    models = {}
+    for target, classes in C.TARGETS.items():
+        cfg = variant["metiers"][target]["configuration"]
+        config = C.Config(cfg["l2"], cfg["classes_pondérées"])
+        y = np.r_[C._codes(examples, target), annotated_codes(labels, target)]
+        log(f"{target} : {config.as_dict()}, {len(y)} exemples")
+        models[target] = C.fit_softmax(X, y, len(classes), config)
+    candidate = C.Reference(
+        models, variant["alerte_rappel_095"]["seuil"], embedder.name, fiche, texte
+    )
+    candidate.save(out_path)
+
+    log("mesures…")
+    cards, origins, truth = C._dev_set(series)
+    X_dev = design(cards)
+    pred = {"N": C._predictions(reference, X_dev), "N′": C._predictions(candidate, X_dev)}
+    f1 = {k: C._f1_action(p["action"], truth["action"]) for k, p in pred.items()}
+    low, high = C.paired_diff_ci(
+        C._f1_action, pred["N′"]["action"], pred["N"]["action"], truth["action"]
+    )
+    alerts = np.flatnonzero(truth["alerte"] == 1)
+    found = {k: {int(i) for i in alerts if p["alerte"][i] == 1} for k, p in pred.items()}
+    X_held = design([parakweet_card(sentences[i], i) for i in np.flatnonzero(held)])
+    scores = {"N": n_demand_score(reference, X_held), "N′": n_demand_score(candidate, X_held)}
+    pk = measure(scores, y_pk[held], "N")
+    k_urg = len(C.TARGETS["urgence"])
+    result = {
+        "exemples": {"simulateur": len(examples), "parakweet_annotees": len(labels)},
+        "dev_f1_action": {
+            "N": _r(f1["N"]),
+            "N′": _r(f1["N′"]),
+            "ecart": _r(f1["N′"] - f1["N"]),
+            "ic95": [_r(low), _r(high)],
+        },
+        "dev_f1_urgence": {
+            k: _r(C.f1_macro(p["urgence"], truth["urgence"], k_urg)) for k, p in pred.items()
+        },
+        "dev_f1_action_par_origine": {
+            origin: {
+                k: _r(C._f1_action(p["action"][m], truth["action"][m])) for k, p in pred.items()
+            }
+            for origin in sorted(set(origins))
+            for m in [np.array(origins) == origin]
+        },
+        "dev_alertes": {
+            "reelles": len(alerts),
+            **{k: len(v) for k, v in found.items()},
+            "ratees_par_N′": len(found["N"] - found["N′"]),
+        },
+        "parakweet_tenu_auc_demande": pk,
+        "reglages": {t: variant["metiers"][t]["configuration"] for t in C.TARGETS},
+        "modele": out_path.name,
+        "modele_sha256": C._sha(out_path),
+    }
+    result["verdict"] = verdict_n_prime(
+        result["dev_f1_action"]["ecart"],
+        result["dev_f1_action"]["ic95"][0],
+        pk["N′"]["ecart_base"]["ecart"],
+        result["dev_alertes"]["ratees_par_N′"],
+    )
+    return result
+
+
 # --- encodeurs plus gros, encodés sur le serveur GPU ---------------------------------------------
 
 GPU_DIR = CACHE_DIR / "gpu"
@@ -559,6 +846,73 @@ def encodeurs(
     return result
 
 
+def f1_present(pred: np.ndarray, truth: np.ndarray) -> float:
+    """F1 macro sur les seules classes présentes dans la vérité (descriptif) : une classe
+    prédite mais absente du jeu n'ajoute pas un zéro à la moyenne."""
+    scores = C.per_class(pred, truth, len(C.ACTIONS))
+    return float(np.mean([s[2] for s in scores if s[3]]))
+
+
+def e5_action(
+    embedder: Embedder,
+    cache: VectorCache,
+    local: tuple[Embedder, VectorCache],
+    model_path: Path = C.CANDIDATE_PATH,
+    report_path: Path = C.TEXT_REPORT_PATH,
+    series: Path = C.SERIES,
+    corpora: dict[str, Path] = C.CORPORA,
+    log: Callable[[str], None] = lambda _: None,
+) -> dict:
+    """L'action en 7 classes apprise sur les vecteurs d'`embedder`, face à N sur le dev."""
+    variant = json.loads(report_path.read_text(encoding="utf-8"))["variantes"][C.CANDIDATE]
+    cfg = variant["metiers"]["action"]["configuration"]
+    config = C.Config(cfg["l2"], cfg["classes_pondérées"])
+    reference = C.Reference.load(model_path)
+    cards, origins, truth = C._dev_set(series)
+    y = truth["action"]
+    examples, _ = C.training_examples(corpora)
+    log(f"{len(examples)} cartes, réglage {config.as_dict()}")
+    X = _design([e.card for e in examples], embedder, cache)
+    model = C.fit_softmax(X, C._codes(examples, "action"), len(C.ACTIONS), config)
+    pred = {
+        "N": C._predictions(reference, _design(cards, *local))["action"],
+        "e5": C.predict(model, _design(cards, embedder, cache)),
+    }
+    published = variant["reel"]["action"]["f1_macro"]
+    if abs(C._f1_action(pred["N"], y) - published) > 1e-4:
+        raise ValueError("N ne redonne pas son F1 publié sur le dev")
+
+    def gap(score: Callable[[np.ndarray, np.ndarray], float]) -> dict:
+        low, high = C.paired_diff_ci(score, pred["e5"], pred["N"], y)
+        values = {k: _r(score(p, y)) for k, p in pred.items()}
+        ecart = score(pred["e5"], y) - score(pred["N"], y)
+        return values | {"ecart": _r(ecart), "ic95": [_r(low), _r(high)]}
+
+    main_gap = gap(C._f1_action)
+    origin = np.array(origins)
+    return {
+        "exemples": len(examples),
+        "reglage": config.as_dict(),
+        "dev_f1_action": main_gap,
+        "dev_f1_classes_presentes": gap(f1_present),
+        "dev_exactitude": gap(lambda a, b: float((a == b).mean())),
+        "dev_exactitude_par_origine": {
+            o: {k: _r((p[origin == o] == y[origin == o]).mean()) for k, p in pred.items()}
+            for o in sorted(set(origins))
+        },
+        "dev_par_classe": {
+            k: {
+                a: {"f1": _r(s[2]), "n": s[3], "predites": int((p == c).sum())}
+                for c, (a, s) in enumerate(
+                    zip(C.TARGETS["action"], C.per_class(p, y, len(C.ACTIONS)), strict=True)
+                )
+            }
+            for k, p in pred.items()
+        },
+        "verdict": verdict_e5_action(*main_gap["ic95"]),
+    }
+
+
 def _save(key: str, value: dict, rule_key: str = "regle", rule: dict = REGLE) -> None:
     report = json.loads(REPORT_PATH.read_text(encoding="utf-8")) if REPORT_PATH.exists() else {}
     report.update({rule_key: rule, key: value})
@@ -577,6 +931,23 @@ def main(argv: list[str]) -> int:
         _save("union", result)
         print(union_summary(result))
         print(f"→ {REPORT_PATH.name}")
+        return 0
+    if argv == ["--tirer-annotation"]:
+        print(f"{export_annotation()} phrases → {ANNOTATION_DIR / 'a_annoter.tsv'}")
+        return 0
+    if argv == ["--n-prime"]:
+        result = n_prime(log=lambda line: print(line, flush=True))
+        _save("n_prime", result, "regle_n_prime", REGLE_N_PRIME)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return 0
+    if argv == ["--serie-theo"]:
+        print(f"→ {export_theo_sample()}")
+        return 0
+    if argv == ["--accord-annotation"]:
+        _, y = load_parakweet()
+        result = agreement(load_annotations(), y)
+        _save("annotation_accord_parakweet", result)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
         return 0
     if argv == ["--exporter-textes"]:
         print(f"{export_texts()} textes → {GPU_DIR / 'textes.jsonl'}")
@@ -599,6 +970,17 @@ def main(argv: list[str]) -> int:
             texts = [json.loads(line)["t"] for line in lines if line]
             result["parite_minilm"] = parity(candidates["minilm"][1], gpu_minilm, texts[:2000])
         _save("encodeurs", result, "regle_encodeur", REGLE_ENCODEUR)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return 0
+    if argv == ["--e5-action"]:
+        mini, e5 = FastEmbedder(DEFAULT_MODEL), PrecomputedEmbedder(GPU_MODELS["e5"])
+        result = e5_action(
+            e5,
+            VectorCache(cache_path(e5)),
+            (mini, VectorCache(cache_path(mini))),
+            log=lambda line: print(line, flush=True),
+        )
+        _save("e5_action", result, "regle_e5_action", REGLE_E5_ACTION)
         print(json.dumps(result, ensure_ascii=False, indent=1))
         return 0
     if argv == ["--union-hybride"]:

@@ -1,0 +1,160 @@
+{
+ "schema": "annotation/1.1",
+ "user_id": "u_demo_001",
+ "date": "2026-10-19",
+ "annotator": "claude-a",
+ "annotated_at": "2026-12-17",
+ "must_include": [
+  {
+   "rank": 1,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000055"
+   ],
+   "why": "Devis 2026-9859 (6 800 €) à valider avant le 14 octobre 12h : délai dépassé de cinq jours, Mutuelle Horizon Sud attend."
+  },
+  {
+   "rank": 2,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000065"
+   ],
+   "why": "Expert à affecter au dossier 2026-6107 : échéance du 16 octobre 12h dépassée."
+  },
+  {
+   "rank": 3,
+   "section": "actions",
+   "item_ids": [
+    "task:dm1-tsk-000069"
+   ],
+   "why": "VEI 2026-6890 : Antoine Gauthier à appeler aujourd'hui."
+  },
+  {
+   "rank": 4,
+   "section": "overdue",
+   "item_ids": [
+    "mail:dm1-msg-000067"
+   ],
+   "why": "Reporting mensuel attendu par la direction régionale avant le 16 octobre midi : délai dépassé, aucun envoi visible."
+  },
+  {
+   "rank": 5,
+   "section": "files",
+   "item_ids": [
+    "mail:dm1-msg-000028"
+   ],
+   "why": "Rapport 2026-5455 à relire et signer, demandé sous 48 h le 12 octobre."
+  },
+  {
+   "rank": 6,
+   "section": "files",
+   "item_ids": [
+    "mail:dm1-msg-000064"
+   ],
+   "why": "Rapport 2026-8743 à relire et signer, demandé sous 48 h le 16 octobre."
+  },
+  {
+   "rank": 7,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000046"
+   ],
+   "why": "Planning des entretiens annuels en retard depuis le 14 octobre."
+  }
+ ],
+ "must_exclude": [
+  "file:dm1-fil-000264",
+  "file:dm1-fil-000265",
+  "file:dm1-fil-000266",
+  "file:dm1-fil-000267",
+  "file:dm1-fil-000268",
+  "mail:dm1-msg-000194",
+  "mail:dm1-msg-000195",
+  "mail:dm1-msg-000231",
+  "mail:dm1-msg-001956",
+  "mail:dm1-msg-001960",
+  "mail:dm1-msg-001970",
+  "mail:dm1-msg-002000",
+  "mail:dm1-msg-002004",
+  "mail:dm1-msg-002030",
+  "mail:dm1-msg-002187",
+  "mail:dm1-msg-002235",
+  "mail:dm1-msg-002259",
+  "mail:dm1-msg-002263",
+  "mail:dm1-msg-002306",
+  "mail:dm1-msg-002344",
+  "mail:dm1-msg-002348",
+  "mail:dm1-msg-002379",
+  "mail:dm1-msg-002380",
+  "mail:dm1-msg-002383",
+  "mail:dm1-msg-002433",
+  "mail:dm1-msg-002444",
+  "mail:dm1-msg-002448",
+  "mail:dm1-msg-002449",
+  "mail:dm1-msg-002454",
+  "mail:dm1-msg-002467",
+  "mail:dm1-msg-002507",
+  "mail:dm1-msg-002508",
+  "mail:dm1-msg-002509",
+  "mail:dm1-msg-002510",
+  "mail:dm1-msg-002511",
+  "mail:dm1-msg-002512",
+  "mail:dm1-msg-002513",
+  "mail:dm1-msg-002514",
+  "mail:dm1-msg-002515",
+  "mail:dm1-msg-002516",
+  "mail:dm1-msg-002517",
+  "mail:dm1-msg-002518",
+  "mail:dm1-msg-002519",
+  "mail:dm1-msg-002520",
+  "mail:dm1-msg-002521",
+  "mail:dm1-msg-002522",
+  "mail:dm1-msg-002523",
+  "mail:dm1-msg-002524",
+  "mail:dm1-msg-002525",
+  "mail:dm1-msg-002526",
+  "mail:dm1-msg-002527",
+  "mail:dm1-msg-002528",
+  "mail:dm1-msg-002529",
+  "mail:dm1-msg-002530",
+  "mail:dm1-msg-002531",
+  "mail:dm1-msg-002532",
+  "mail:dm1-msg-002533",
+  "mail:dm1-msg-002534",
+  "mail:dm1-msg-002535",
+  "mail:dm1-msg-002536",
+  "mail:dm1-msg-002537",
+  "mail:dm1-msg-002538",
+  "mail:dm1-msg-002539",
+  "mail:dm1-msg-002540",
+  "mail:dm1-msg-002541",
+  "mail:dm1-msg-002542",
+  "mail:dm1-msg-002543",
+  "mail:dm1-msg-002544",
+  "mail:dm1-msg-002545",
+  "mail:dm1-msg-002546",
+  "mail:dm1-msg-002547",
+  "mail:dm1-msg-002548",
+  "mail:dm1-msg-002549",
+  "mail:dm1-msg-002550",
+  "mail:dm1-msg-002551",
+  "mail:dm1-msg-002552",
+  "mail:dm1-msg-002553",
+  "mail:dm1-msg-002554",
+  "mail:dm1-msg-002555",
+  "mail:dm1-msg-002556",
+  "mail:dm1-msg-002557",
+  "mail:dm1-msg-002558",
+  "mail:dm1-msg-002559",
+  "mail:dm1-msg-002560",
+  "mail:dm1-msg-002561",
+  "mail:dm1-msg-002562",
+  "mail:dm1-msg-002563",
+  "mail:dm1-msg-002564",
+  "mail:dm1-msg-002565",
+  "mail:dm1-msg-002566",
+  "mail:dm1-msg-002567"
+ ],
+ "cases": null,
+ "notes": "Aucune tâche ne reste pour le devis 2026-9859 ni pour le reporting : peut-être traités, mais rien ne le montre. Point hebdo non retenu (récurrent, sans préparation visible)."
+}

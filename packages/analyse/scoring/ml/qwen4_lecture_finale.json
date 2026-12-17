@@ -1,0 +1,167 @@
+{
+ "date": "2026-12-16T17:04:34+00:00",
+ "tache": "M6, Qwen4 système final",
+ "commit": "8b75ee7ff7c9c49b5c6be083fe7bd6f848b944da",
+ "code_modifie_depuis": false,
+ "modele": "Qwen4-35B-A3B-ATX-24GB-1M-3.7bpw.gguf",
+ "modele_sha256": "d7fe8fa2a0afae96afedcbf2fd737dae38b4904d46a1d5b324f6f05979fbf3ab",
+ "consigne": "B7 + V2 (REGLE_CONSIGNE)",
+ "systeme": {
+  "candidat": "S3",
+  "b_mail": 0.7,
+  "b_autres": 2.9,
+  "biais": {
+   "repondre": 0.0,
+   "faire": 0.0,
+   "decider": 0.0,
+   "preparer": 0.0,
+   "relire": 0.0,
+   "informer": 0.0,
+   "rien": 0.0
+  }
+ },
+ "regle": "REGLE_SYSTEME_FINAL (lecture_finale)",
+ "metrique": "F1 sur les classes présentes, écart apparié 95 %",
+ "dev_mixte": "non décrit avec V2 : envoyer le dev au serveur est interdit (REGLE_CONSIGNE)",
+ "verdict": "ne bat pas N",
+ "resultats": {
+  "T-gen": {
+   "serie": "m5-tgen-elements",
+   "elements": 150,
+   "F1_7": {
+    "N": 0.7693,
+    "B7": 0.7906,
+    "V2": 0.7811,
+    "systeme": 0.7985
+   },
+   "F1_G3": {
+    "N": 0.8657,
+    "B7": 0.8759,
+    "V2": 0.8566,
+    "systeme": 0.8384
+   },
+   "F1_G2": {
+    "N": 0.9467,
+    "B7": 0.9666,
+    "V2": 0.9666,
+    "systeme": 0.9467
+   },
+   "ecart_systeme_N": {
+    "ecart": 0.0292,
+    "ic95": [
+     -0.0048,
+     0.0708
+    ]
+   },
+   "ecart_systeme_B7": {
+    "ecart": 0.008,
+    "ic95": [
+     -0.0465,
+     0.0665
+    ]
+   },
+   "par_source": {
+    "calendar": {
+     "N": 1.0,
+     "B7": 0.9689,
+     "V2": 1.0,
+     "systeme": 1.0
+    },
+    "file": {
+     "N": 0.5435,
+     "B7": 0.4286,
+     "V2": 0.5643,
+     "systeme": 0.5089
+    },
+    "mail": {
+     "N": 0.616,
+     "B7": 0.8618,
+     "V2": 0.8228,
+     "systeme": 0.8228
+    },
+    "task": {
+     "N": 0.9587,
+     "B7": 0.8574,
+     "V2": 0.8452,
+     "systeme": 0.99
+    }
+   },
+   "affichage": {
+    "verbes_affiches": 72,
+    "part_justes": 0.875,
+    "part_justes_ic95_bas": 0.7945,
+    "part_agir_avec_verbe_precis": 0.96,
+    "objectif_95": "non atteint"
+   }
+  },
+  "T-démo": {
+   "serie": "m6-tdemo-elements",
+   "elements": 60,
+   "F1_7": {
+    "N": 0.3153,
+    "B7": 0.9402,
+    "V2": 0.9296,
+    "systeme": 0.6259
+   },
+   "F1_G3": {
+    "N": 0.6078,
+    "B7": 0.9333,
+    "V2": 0.8927,
+    "systeme": 0.8409
+   },
+   "F1_G2": {
+    "N": 0.718,
+    "B7": 1.0,
+    "V2": 1.0,
+    "systeme": 0.9647
+   },
+   "ecart_systeme_N": {
+    "ecart": 0.3106,
+    "ic95": [
+     0.1904,
+     0.4838
+    ]
+   },
+   "ecart_systeme_B7": {
+    "ecart": -0.3143,
+    "ic95": [
+     -0.425,
+     -0.0625
+    ]
+   },
+   "par_source": {
+    "calendar": {
+     "N": 0.3333,
+     "B7": 1.0,
+     "V2": 1.0,
+     "systeme": 0.8889
+    },
+    "file": {
+     "N": 0.6944,
+     "B7": 1.0,
+     "V2": 0.899,
+     "systeme": 0.899
+    },
+    "mail": {
+     "N": 0.3209,
+     "B7": 0.6567,
+     "V2": 0.74,
+     "systeme": 0.6567
+    },
+    "task": {
+     "N": 0.2727,
+     "B7": 0.9667,
+     "V2": 0.9667,
+     "systeme": 0.4667
+    }
+   },
+   "affichage": {
+    "verbes_affiches": 19,
+    "part_justes": 0.8421,
+    "part_justes_ic95_bas": 0.6667,
+    "part_agir_avec_verbe_precis": 0.8636,
+    "objectif_95": "non atteint"
+   }
+  }
+ }
+}

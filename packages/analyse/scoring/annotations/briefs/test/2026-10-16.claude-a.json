@@ -1,0 +1,151 @@
+{
+ "schema": "annotation/1.1",
+ "user_id": "u_demo_001",
+ "date": "2026-10-16",
+ "annotator": "claude-a",
+ "annotated_at": "2026-12-17",
+ "must_include": [
+  {
+   "rank": 1,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000067",
+    "task:dm1-tsk-000056",
+    "file:dm1-fil-000018"
+   ],
+   "why": "Reporting d'octobre à transmettre à Bernard Mercier avant midi aujourd'hui pour le comité de direction."
+  },
+  {
+   "rank": 2,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000055",
+    "file:dm1-fil-000014"
+   ],
+   "why": "Validation du devis 2026-9859 (6 800 €) demandée avant le 14 octobre 12h, aucune réponse visible ; Mutuelle Horizon Sud attend."
+  },
+  {
+   "rank": 3,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000077",
+    "task:dm1-tsk-000065"
+   ],
+   "why": "Dossier 2026-6107 : expert à affecter avant 12h et prise en charge à confirmer à l'assureur."
+  },
+  {
+   "rank": 4,
+   "section": "actions",
+   "item_ids": [
+    "mail:dm1-msg-000042"
+   ],
+   "why": "Relance d'Assur'Alpes du 9 octobre sur le dossier 2026-2384, sans réponse visible depuis 7 jours."
+  },
+  {
+   "rank": 5,
+   "section": "files",
+   "item_ids": [
+    "mail:dm1-msg-000028"
+   ],
+   "why": "Rapport 2026-5455 à relire et signer, demandé le 12 octobre sous 48 h : délai dépassé."
+  },
+  {
+   "rank": 6,
+   "section": "overdue",
+   "item_ids": [
+    "task:dm1-tsk-000046"
+   ],
+   "why": "Planning des entretiens annuels en retard depuis le 14 octobre."
+  }
+ ],
+ "must_exclude": [
+  "mail:dm1-msg-000194",
+  "mail:dm1-msg-000195",
+  "mail:dm1-msg-000207",
+  "mail:dm1-msg-000231",
+  "mail:dm1-msg-001700",
+  "mail:dm1-msg-001704",
+  "mail:dm1-msg-001725",
+  "mail:dm1-msg-001789",
+  "mail:dm1-msg-001956",
+  "mail:dm1-msg-001960",
+  "mail:dm1-msg-001970",
+  "mail:dm1-msg-002000",
+  "mail:dm1-msg-002004",
+  "mail:dm1-msg-002030",
+  "mail:dm1-msg-002187",
+  "mail:dm1-msg-002235",
+  "mail:dm1-msg-002259",
+  "mail:dm1-msg-002263",
+  "mail:dm1-msg-002280",
+  "mail:dm1-msg-002281",
+  "mail:dm1-msg-002282",
+  "mail:dm1-msg-002283",
+  "mail:dm1-msg-002284",
+  "mail:dm1-msg-002285",
+  "mail:dm1-msg-002286",
+  "mail:dm1-msg-002287",
+  "mail:dm1-msg-002288",
+  "mail:dm1-msg-002289",
+  "mail:dm1-msg-002290",
+  "mail:dm1-msg-002291",
+  "mail:dm1-msg-002292",
+  "mail:dm1-msg-002293",
+  "mail:dm1-msg-002294",
+  "mail:dm1-msg-002295",
+  "mail:dm1-msg-002296",
+  "mail:dm1-msg-002297",
+  "mail:dm1-msg-002298",
+  "mail:dm1-msg-002299",
+  "mail:dm1-msg-002300",
+  "mail:dm1-msg-002301",
+  "mail:dm1-msg-002302",
+  "mail:dm1-msg-002303",
+  "mail:dm1-msg-002304",
+  "mail:dm1-msg-002305",
+  "mail:dm1-msg-002306",
+  "mail:dm1-msg-002307",
+  "mail:dm1-msg-002308",
+  "mail:dm1-msg-002309",
+  "mail:dm1-msg-002310",
+  "mail:dm1-msg-002311",
+  "mail:dm1-msg-002312",
+  "mail:dm1-msg-002313",
+  "mail:dm1-msg-002314",
+  "mail:dm1-msg-002315",
+  "mail:dm1-msg-002316",
+  "mail:dm1-msg-002317",
+  "mail:dm1-msg-002318",
+  "mail:dm1-msg-002319",
+  "mail:dm1-msg-002320",
+  "mail:dm1-msg-002321",
+  "mail:dm1-msg-002322",
+  "mail:dm1-msg-002323",
+  "mail:dm1-msg-002324",
+  "mail:dm1-msg-002325",
+  "mail:dm1-msg-002326",
+  "mail:dm1-msg-002327",
+  "mail:dm1-msg-002328",
+  "mail:dm1-msg-002329",
+  "mail:dm1-msg-002330",
+  "mail:dm1-msg-002331",
+  "mail:dm1-msg-002332",
+  "mail:dm1-msg-002333",
+  "mail:dm1-msg-002334",
+  "mail:dm1-msg-002335",
+  "mail:dm1-msg-002336",
+  "mail:dm1-msg-002337",
+  "mail:dm1-msg-002338",
+  "mail:dm1-msg-002339",
+  "mail:dm1-msg-002340",
+  "mail:dm1-msg-002341",
+  "mail:dm1-msg-002342",
+  "mail:dm1-msg-002343",
+  "mail:dm1-msg-002344",
+  "mail:dm1-msg-002345",
+  "mail:dm1-msg-002346",
+  "mail:dm1-msg-002347"
+ ],
+ "cases": null,
+ "notes": "Dossiers 2026-9859 et 2026-2384 : un rapport ou l'absence de tâche laisse penser qu'ils ont avancé, mais aucune réponse n'est visible. Visite garage et visio Solvéo laissées hors liste (aucun participant, aucune préparation indiquée)."
+}

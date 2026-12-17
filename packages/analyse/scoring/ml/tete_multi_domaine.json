@@ -492,5 +492,264 @@
    "cos_moyen": 1.0,
    "cos_min": 0.9996
   }
+ },
+ "regle_e5_action": {
+  "modele": "e5 gelé + fiche, une régression sur 7 actions, simulateur seul, réglage de N (rapport du levier 2), rien de réglé sur le dev",
+  "mesure": "F1 macro de l'action sur le dev, même calcul que N, une seule mesure",
+  "retenu": "borne basse de l'intervalle apparié de l'écart (e5 − N) au-dessus de 0",
+  "sinon": "non concluant, ou moins bon si la borne haute est sous 0",
+  "descriptif": "F1 sur les classes présentes dans la vérité, exactitude, origine, par classe",
+  "portee": "une piste, pas une livraison : e5 est ~10 fois plus lent sur processeur"
+ },
+ "e5_action": {
+  "exemples": 23390,
+  "reglage": {
+   "l2": 0.01,
+   "classes_pondérées": false
+  },
+  "dev_f1_action": {
+   "N": 0.4448,
+   "e5": 0.3998,
+   "ecart": -0.045,
+   "ic95": [
+    -0.1233,
+    0.0401
+   ]
+  },
+  "dev_f1_classes_presentes": {
+   "N": 0.5189,
+   "e5": 0.4664,
+   "ecart": -0.0525,
+   "ic95": [
+    -0.1451,
+    0.0415
+   ]
+  },
+  "dev_exactitude": {
+   "N": 0.5962,
+   "e5": 0.5865,
+   "ecart": -0.0096,
+   "ic95": [
+    -0.1058,
+    0.0865
+   ]
+  },
+  "dev_exactitude_par_origine": {
+   "claire": {
+    "N": 0.4412,
+    "e5": 0.6176
+   },
+   "david": {
+    "N": 0.6714,
+    "e5": 0.5714
+   }
+  },
+  "dev_par_classe": {
+   "N": {
+    "repondre": {
+     "f1": 0.6667,
+     "n": 21,
+     "predites": 15
+    },
+    "faire": {
+     "f1": 0.4762,
+     "n": 12,
+     "predites": 9
+    },
+    "decider": {
+     "f1": 0.0,
+     "n": 3,
+     "predites": 9
+    },
+    "preparer": {
+     "f1": 0.5556,
+     "n": 6,
+     "predites": 12
+    },
+    "relire": {
+     "f1": 0.0,
+     "n": 0,
+     "predites": 9
+    },
+    "informer": {
+     "f1": 0.6531,
+     "n": 31,
+     "predites": 18
+    },
+    "rien": {
+     "f1": 0.7619,
+     "n": 31,
+     "predites": 32
+    }
+   },
+   "e5": {
+    "repondre": {
+     "f1": 0.5789,
+     "n": 21,
+     "predites": 17
+    },
+    "faire": {
+     "f1": 0.5385,
+     "n": 12,
+     "predites": 14
+    },
+    "decider": {
+     "f1": 0.0,
+     "n": 3,
+     "predites": 5
+    },
+    "preparer": {
+     "f1": 0.3077,
+     "n": 6,
+     "predites": 7
+    },
+    "relire": {
+     "f1": 0.0,
+     "n": 0,
+     "predites": 4
+    },
+    "informer": {
+     "f1": 0.6545,
+     "n": 31,
+     "predites": 24
+    },
+    "rien": {
+     "f1": 0.7188,
+     "n": 31,
+     "predites": 33
+    }
+   }
+  },
+  "verdict": "non concluant"
+ },
+ "annotation_accord_parakweet": {
+  "phrases": 1000,
+  "exactitude": 0.757,
+  "kappa": 0.514,
+  "matrice": {
+   "demande_claude_oui_parakweet": 308,
+   "demande_claude_non_parakweet": 51,
+   "pas_demande_claude_oui_parakweet": 192,
+   "pas_demande_claude_non_parakweet": 449
+  },
+  "par_action": {
+   "informer": {
+    "n": 395,
+    "part_oui_parakweet": 0.2025
+   },
+   "rien": {
+    "n": 246,
+    "part_oui_parakweet": 0.4553
+   },
+   "repondre": {
+    "n": 182,
+    "part_oui_parakweet": 0.8626
+   },
+   "faire": {
+    "n": 139,
+    "part_oui_parakweet": 0.8849
+   },
+   "relire": {
+    "n": 17,
+    "part_oui_parakweet": 0.7647
+   },
+   "decider": {
+    "n": 15,
+    "part_oui_parakweet": 0.7333
+   },
+   "preparer": {
+    "n": 6,
+    "part_oui_parakweet": 0.6667
+   }
+  },
+  "urgence": {
+   "normal": 982,
+   "sans_urgence": 10,
+   "urgent": 8
+  },
+  "alertes": 3
+ },
+ "regle_n_prime": {
+  "modele": "N re-appris sur simulateur + 1 000 phrases Parakweet annotées, union simple, réglages et seuil d'alerte de N (rapport du levier 2), rien de réglé sur le dev",
+  "perte_f1_action_dev_max": 0.03,
+  "gain_auc_parakweet_min": 0.15,
+  "alertes": "N′ ne rate sur le dev aucune alerte que N trouve",
+  "bruit": "« dev non concluant » si la borne basse de l'écart apparié du F1 action est sous −0,03",
+  "branchement": "si retenu : une lecture de T-gen et T-démo (accord de Théo à part), contrôle du prioriseur M8, ancien N gardé à côté ; mode par défaut inchangé (règles)"
+ },
+ "n_prime": {
+  "exemples": {
+   "simulateur": 23390,
+   "parakweet_annotees": 1000
+  },
+  "dev_f1_action": {
+   "N": 0.4448,
+   "N′": 0.4476,
+   "ecart": 0.0028,
+   "ic95": [
+    -0.0352,
+    0.0444
+   ]
+  },
+  "dev_f1_urgence": {
+   "N": 0.3715,
+   "N′": 0.4077
+  },
+  "dev_f1_action_par_origine": {
+   "claire": {
+    "N": 0.3141,
+    "N′": 0.3206
+   },
+   "david": {
+    "N": 0.4723,
+    "N′": 0.4548
+   }
+  },
+  "dev_alertes": {
+   "reelles": 1,
+   "N": 0,
+   "N′": 0,
+   "ratees_par_N′": 0
+  },
+  "parakweet_tenu_auc_demande": {
+   "N": {
+    "auc": 0.6172,
+    "ic95": [
+     0.5856,
+     0.6538
+    ]
+   },
+   "N′": {
+    "auc": 0.7207,
+    "ic95": [
+     0.6897,
+     0.7529
+    ],
+    "ecart_base": {
+     "ecart": 0.1034,
+     "ic95": [
+      0.0798,
+      0.1267
+     ]
+    }
+   }
+  },
+  "reglages": {
+   "action": {
+    "l2": 0.01,
+    "classes_pondérées": false
+   },
+   "urgence": {
+    "l2": 0.001,
+    "classes_pondérées": false
+   },
+   "alerte": {
+    "l2": 0.001,
+    "classes_pondérées": false
+   }
+  },
+  "modele": "comprendre_candidat_nprime.npz",
+  "modele_sha256": "5b31c93f04cbbf8c578ff162d1d2d79cad372cb374b78cb3f444a832ebf70d75",
+  "verdict": "rejeté"
  }
 }

@@ -1,0 +1,1533 @@
+{
+ "regle": {
+  "jeu": "390 cartes jamais lues avec une consigne V2 ou suivante : 132 de la démo, 258 du simulateur (affaires absentes du réglage), 3 au plus par famille de textes proches",
+  "etiquettes": "deux annotations de Claude à l'aveugle (accord 0,967, kappa 0,961), puis arbitrage de Claude avant toute réponse de Qwen ; aucune étiquette humaine",
+  "reglage": "360 mails et tâches du simulateur, seul jeu dont les réponses ont servi à régler",
+  "systeme": "la consigne RETENUE, avec les règles par source (`regle`)",
+  "mesure": "F1 macro 7 classes ; puis agir / informer / rien et agir / ne pas agir ; IC 95 % par rééchantillonnage des familles ; aussi sans les fichiers, que la règle décide",
+  "limite": "le guide net a été précisé en lisant les cartes douteuses de ce jeu, sans réponse de Qwen ; la consigne en reprend les règles",
+  "lecture": "une seule fois, après le commit de la consigne ; aucun réglage ensuite",
+  "retenu": "la consigne RETENUE, sauf si V2 la bat sur ce jeu (écart apparié, borne haute sous 0)"
+ },
+ "commit": "2d2be82332ea6cbfef6036c30226851fe14b9d5b",
+ "code_modifie_depuis": false,
+ "consigne_sha256": "d211d11d2c1b90d4c00e5e9600c6bae70ba5a88129289d2d2a1e136476a06fa9",
+ "mesures": {
+  "systeme": {
+   "tout": {
+    "cartes": 390,
+    "7 classes": {
+     "f1_macro": 0.9445,
+     "ic95": [
+      0.916,
+      0.9695
+     ],
+     "exactitude": 0.9436
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9405,
+     "ic95": [
+      0.8975,
+      0.9764
+     ],
+     "exactitude": 0.9641
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9801,
+     "ic95": [
+      0.9609,
+      0.997
+     ],
+     "exactitude": 0.9821
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.944,
+      "cartes": 60
+     },
+     "faire": {
+      "f1": 0.968,
+      "cartes": 65
+     },
+     "decider": {
+      "f1": 0.947,
+      "cartes": 46
+     },
+     "preparer": {
+      "f1": 0.956,
+      "cartes": 43
+     },
+     "relire": {
+      "f1": 0.961,
+      "cartes": 39
+     },
+     "informer": {
+      "f1": 0.933,
+      "cartes": 87
+     },
+     "rien": {
+      "f1": 0.902,
+      "cartes": 50
+     }
+    }
+   },
+   "sans fichiers": {
+    "cartes": 361,
+    "7 classes": {
+     "f1_macro": 0.9392,
+     "ic95": [
+      0.9074,
+      0.9668
+     ],
+     "exactitude": 0.9391
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9281,
+     "ic95": [
+      0.8726,
+      0.9715
+     ],
+     "exactitude": 0.9612
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9764,
+     "ic95": [
+      0.9519,
+      0.9964
+     ],
+     "exactitude": 0.9806
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.944,
+      "cartes": 60
+     },
+     "faire": {
+      "f1": 0.968,
+      "cartes": 65
+     },
+     "decider": {
+      "f1": 0.947,
+      "cartes": 46
+     },
+     "preparer": {
+      "f1": 0.956,
+      "cartes": 43
+     },
+     "relire": {
+      "f1": 0.961,
+      "cartes": 39
+     },
+     "informer": {
+      "f1": 0.904,
+      "cartes": 62
+     },
+     "rien": {
+      "f1": 0.894,
+      "cartes": 46
+     }
+    }
+   },
+   "demo": {
+    "cartes": 132,
+    "7 classes": {
+     "f1_macro": 0.9202,
+     "ic95": [
+      0.8425,
+      0.9706
+     ],
+     "exactitude": 0.9091
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.8996,
+     "ic95": [
+      0.8125,
+      0.969
+     ],
+     "exactitude": 0.9167
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9545,
+     "ic95": [
+      0.9092,
+      0.9928
+     ],
+     "exactitude": 0.9545
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.917,
+      "cartes": 11
+     },
+     "faire": {
+      "f1": 0.982,
+      "cartes": 29
+     },
+     "decider": {
+      "f1": 0.952,
+      "cartes": 10
+     },
+     "preparer": {
+      "f1": 0.846,
+      "cartes": 11
+     },
+     "relire": {
+      "f1": 1.0,
+      "cartes": 3
+     },
+     "informer": {
+      "f1": 0.897,
+      "cartes": 42
+     },
+     "rien": {
+      "f1": 0.846,
+      "cartes": 26
+     }
+    }
+   },
+   "simu": {
+    "cartes": 258,
+    "7 classes": {
+     "f1_macro": 0.9623,
+     "ic95": [
+      0.9376,
+      0.9836
+     ],
+     "exactitude": 0.9612
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9743,
+     "ic95": [
+      0.9377,
+      1.0
+     ],
+     "exactitude": 0.9884
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.995,
+     "ic95": [
+      0.9837,
+      1.0
+     ],
+     "exactitude": 0.9961
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.95,
+      "cartes": 49
+     },
+     "faire": {
+      "f1": 0.957,
+      "cartes": 36
+     },
+     "decider": {
+      "f1": 0.946,
+      "cartes": 36
+     },
+     "preparer": {
+      "f1": 1.0,
+      "cartes": 32
+     },
+     "relire": {
+      "f1": 0.958,
+      "cartes": 36
+     },
+     "informer": {
+      "f1": 0.966,
+      "cartes": 45
+     },
+     "rien": {
+      "f1": 0.96,
+      "cartes": 24
+     }
+    }
+   },
+   "calendar": {
+    "cartes": 46,
+    "7 classes": {
+     "f1_macro": 0.9649,
+     "ic95": [
+      0.8916,
+      1.0
+     ],
+     "exactitude": 0.9565
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9552,
+     "ic95": [
+      0.8666,
+      1.0
+     ],
+     "exactitude": 0.9565
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9552,
+     "ic95": [
+      0.8666,
+      1.0
+     ],
+     "exactitude": 0.9565
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 1.0,
+      "cartes": 8
+     },
+     "faire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "decider": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "preparer": {
+      "f1": 0.947,
+      "cartes": 18
+     },
+     "relire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "informer": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "rien": {
+      "f1": 0.947,
+      "cartes": 20
+     }
+    }
+   },
+   "file": {
+    "cartes": 29,
+    "7 classes": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "agir / informer / rien": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "faire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "decider": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "preparer": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "relire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "informer": {
+      "f1": 1.0,
+      "cartes": 25
+     },
+     "rien": {
+      "f1": 1.0,
+      "cartes": 4
+     }
+    }
+   },
+   "mail": {
+    "cartes": 263,
+    "7 classes": {
+     "f1_macro": 0.9291,
+     "ic95": [
+      0.8875,
+      0.9627
+     ],
+     "exactitude": 0.9278
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9158,
+     "ic95": [
+      0.8495,
+      0.9691
+     ],
+     "exactitude": 0.9544
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9783,
+     "ic95": [
+      0.9525,
+      0.996
+     ],
+     "exactitude": 0.981
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.928,
+      "cartes": 46
+     },
+     "faire": {
+      "f1": 0.95,
+      "cartes": 42
+     },
+     "decider": {
+      "f1": 0.944,
+      "cartes": 35
+     },
+     "preparer": {
+      "f1": 0.95,
+      "cartes": 19
+     },
+     "relire": {
+      "f1": 0.97,
+      "cartes": 33
+     },
+     "informer": {
+      "f1": 0.904,
+      "cartes": 62
+     },
+     "rien": {
+      "f1": 0.857,
+      "cartes": 26
+     }
+    }
+   },
+   "task": {
+    "cartes": 52,
+    "7 classes": {
+     "f1_macro": 0.9731,
+     "ic95": [
+      0.8867,
+      1.0
+     ],
+     "exactitude": 0.9808
+    },
+    "agir / informer / rien": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 1.0,
+      "cartes": 6
+     },
+     "faire": {
+      "f1": 1.0,
+      "cartes": 23
+     },
+     "decider": {
+      "f1": 0.957,
+      "cartes": 11
+     },
+     "preparer": {
+      "f1": 1.0,
+      "cartes": 6
+     },
+     "relire": {
+      "f1": 0.909,
+      "cartes": 6
+     },
+     "informer": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "rien": {
+      "f1": 0.0,
+      "cartes": 0
+     }
+    }
+   }
+  },
+  "consigne sans règles": {
+   "tout": {
+    "cartes": 390,
+    "7 classes": {
+     "f1_macro": 0.9445,
+     "ic95": [
+      0.916,
+      0.9695
+     ],
+     "exactitude": 0.9436
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9405,
+     "ic95": [
+      0.8975,
+      0.9764
+     ],
+     "exactitude": 0.9641
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9801,
+     "ic95": [
+      0.9609,
+      0.997
+     ],
+     "exactitude": 0.9821
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.944,
+      "cartes": 60
+     },
+     "faire": {
+      "f1": 0.968,
+      "cartes": 65
+     },
+     "decider": {
+      "f1": 0.947,
+      "cartes": 46
+     },
+     "preparer": {
+      "f1": 0.956,
+      "cartes": 43
+     },
+     "relire": {
+      "f1": 0.961,
+      "cartes": 39
+     },
+     "informer": {
+      "f1": 0.933,
+      "cartes": 87
+     },
+     "rien": {
+      "f1": 0.902,
+      "cartes": 50
+     }
+    }
+   },
+   "sans fichiers": {
+    "cartes": 361,
+    "7 classes": {
+     "f1_macro": 0.9392,
+     "ic95": [
+      0.9074,
+      0.9668
+     ],
+     "exactitude": 0.9391
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9281,
+     "ic95": [
+      0.8726,
+      0.9715
+     ],
+     "exactitude": 0.9612
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9764,
+     "ic95": [
+      0.9519,
+      0.9964
+     ],
+     "exactitude": 0.9806
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.944,
+      "cartes": 60
+     },
+     "faire": {
+      "f1": 0.968,
+      "cartes": 65
+     },
+     "decider": {
+      "f1": 0.947,
+      "cartes": 46
+     },
+     "preparer": {
+      "f1": 0.956,
+      "cartes": 43
+     },
+     "relire": {
+      "f1": 0.961,
+      "cartes": 39
+     },
+     "informer": {
+      "f1": 0.904,
+      "cartes": 62
+     },
+     "rien": {
+      "f1": 0.894,
+      "cartes": 46
+     }
+    }
+   },
+   "demo": {
+    "cartes": 132,
+    "7 classes": {
+     "f1_macro": 0.9202,
+     "ic95": [
+      0.8425,
+      0.9706
+     ],
+     "exactitude": 0.9091
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.8996,
+     "ic95": [
+      0.8125,
+      0.969
+     ],
+     "exactitude": 0.9167
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9545,
+     "ic95": [
+      0.9092,
+      0.9928
+     ],
+     "exactitude": 0.9545
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.917,
+      "cartes": 11
+     },
+     "faire": {
+      "f1": 0.982,
+      "cartes": 29
+     },
+     "decider": {
+      "f1": 0.952,
+      "cartes": 10
+     },
+     "preparer": {
+      "f1": 0.846,
+      "cartes": 11
+     },
+     "relire": {
+      "f1": 1.0,
+      "cartes": 3
+     },
+     "informer": {
+      "f1": 0.897,
+      "cartes": 42
+     },
+     "rien": {
+      "f1": 0.846,
+      "cartes": 26
+     }
+    }
+   },
+   "simu": {
+    "cartes": 258,
+    "7 classes": {
+     "f1_macro": 0.9623,
+     "ic95": [
+      0.9376,
+      0.9836
+     ],
+     "exactitude": 0.9612
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9743,
+     "ic95": [
+      0.9377,
+      1.0
+     ],
+     "exactitude": 0.9884
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.995,
+     "ic95": [
+      0.9837,
+      1.0
+     ],
+     "exactitude": 0.9961
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.95,
+      "cartes": 49
+     },
+     "faire": {
+      "f1": 0.957,
+      "cartes": 36
+     },
+     "decider": {
+      "f1": 0.946,
+      "cartes": 36
+     },
+     "preparer": {
+      "f1": 1.0,
+      "cartes": 32
+     },
+     "relire": {
+      "f1": 0.958,
+      "cartes": 36
+     },
+     "informer": {
+      "f1": 0.966,
+      "cartes": 45
+     },
+     "rien": {
+      "f1": 0.96,
+      "cartes": 24
+     }
+    }
+   },
+   "calendar": {
+    "cartes": 46,
+    "7 classes": {
+     "f1_macro": 0.9649,
+     "ic95": [
+      0.8916,
+      1.0
+     ],
+     "exactitude": 0.9565
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9552,
+     "ic95": [
+      0.8666,
+      1.0
+     ],
+     "exactitude": 0.9565
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9552,
+     "ic95": [
+      0.8666,
+      1.0
+     ],
+     "exactitude": 0.9565
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 1.0,
+      "cartes": 8
+     },
+     "faire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "decider": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "preparer": {
+      "f1": 0.947,
+      "cartes": 18
+     },
+     "relire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "informer": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "rien": {
+      "f1": 0.947,
+      "cartes": 20
+     }
+    }
+   },
+   "file": {
+    "cartes": 29,
+    "7 classes": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "agir / informer / rien": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "faire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "decider": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "preparer": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "relire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "informer": {
+      "f1": 1.0,
+      "cartes": 25
+     },
+     "rien": {
+      "f1": 1.0,
+      "cartes": 4
+     }
+    }
+   },
+   "mail": {
+    "cartes": 263,
+    "7 classes": {
+     "f1_macro": 0.9291,
+     "ic95": [
+      0.8875,
+      0.9627
+     ],
+     "exactitude": 0.9278
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9158,
+     "ic95": [
+      0.8495,
+      0.9691
+     ],
+     "exactitude": 0.9544
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9783,
+     "ic95": [
+      0.9525,
+      0.996
+     ],
+     "exactitude": 0.981
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.928,
+      "cartes": 46
+     },
+     "faire": {
+      "f1": 0.95,
+      "cartes": 42
+     },
+     "decider": {
+      "f1": 0.944,
+      "cartes": 35
+     },
+     "preparer": {
+      "f1": 0.95,
+      "cartes": 19
+     },
+     "relire": {
+      "f1": 0.97,
+      "cartes": 33
+     },
+     "informer": {
+      "f1": 0.904,
+      "cartes": 62
+     },
+     "rien": {
+      "f1": 0.857,
+      "cartes": 26
+     }
+    }
+   },
+   "task": {
+    "cartes": 52,
+    "7 classes": {
+     "f1_macro": 0.9731,
+     "ic95": [
+      0.8867,
+      1.0
+     ],
+     "exactitude": 0.9808
+    },
+    "agir / informer / rien": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 1.0,
+      "cartes": 6
+     },
+     "faire": {
+      "f1": 1.0,
+      "cartes": 23
+     },
+     "decider": {
+      "f1": 0.957,
+      "cartes": 11
+     },
+     "preparer": {
+      "f1": 1.0,
+      "cartes": 6
+     },
+     "relire": {
+      "f1": 0.909,
+      "cartes": 6
+     },
+     "informer": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "rien": {
+      "f1": 0.0,
+      "cartes": 0
+     }
+    }
+   }
+  },
+  "V2": {
+   "tout": {
+    "cartes": 390,
+    "7 classes": {
+     "f1_macro": 0.8896,
+     "ic95": [
+      0.8519,
+      0.9213
+     ],
+     "exactitude": 0.8846
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.8742,
+     "ic95": [
+      0.8161,
+      0.9259
+     ],
+     "exactitude": 0.9205
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9507,
+     "ic95": [
+      0.9252,
+      0.9746
+     ],
+     "exactitude": 0.9564
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.911,
+      "cartes": 60
+     },
+     "faire": {
+      "f1": 0.96,
+      "cartes": 65
+     },
+     "decider": {
+      "f1": 0.833,
+      "cartes": 46
+     },
+     "preparer": {
+      "f1": 0.935,
+      "cartes": 43
+     },
+     "relire": {
+      "f1": 0.933,
+      "cartes": 39
+     },
+     "informer": {
+      "f1": 0.808,
+      "cartes": 87
+     },
+     "rien": {
+      "f1": 0.847,
+      "cartes": 50
+     }
+    }
+   },
+   "sans fichiers": {
+    "cartes": 361,
+    "7 classes": {
+     "f1_macro": 0.9034,
+     "ic95": [
+      0.8646,
+      0.9393
+     ],
+     "exactitude": 0.903
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.8859,
+     "ic95": [
+      0.8185,
+      0.9463
+     ],
+     "exactitude": 0.9418
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.973,
+     "ic95": [
+      0.947,
+      0.9933
+     ],
+     "exactitude": 0.9778
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.911,
+      "cartes": 60
+     },
+     "faire": {
+      "f1": 0.96,
+      "cartes": 65
+     },
+     "decider": {
+      "f1": 0.891,
+      "cartes": 46
+     },
+     "preparer": {
+      "f1": 0.956,
+      "cartes": 43
+     },
+     "relire": {
+      "f1": 0.933,
+      "cartes": 39
+     },
+     "informer": {
+      "f1": 0.83,
+      "cartes": 62
+     },
+     "rien": {
+      "f1": 0.843,
+      "cartes": 46
+     }
+    }
+   },
+   "demo": {
+    "cartes": 132,
+    "7 classes": {
+     "f1_macro": 0.912,
+     "ic95": [
+      0.8303,
+      0.9649
+     ],
+     "exactitude": 0.8939
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.8805,
+     "ic95": [
+      0.7821,
+      0.9654
+     ],
+     "exactitude": 0.9015
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9545,
+     "ic95": [
+      0.9092,
+      0.9928
+     ],
+     "exactitude": 0.9545
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.917,
+      "cartes": 11
+     },
+     "faire": {
+      "f1": 0.982,
+      "cartes": 29
+     },
+     "decider": {
+      "f1": 0.952,
+      "cartes": 10
+     },
+     "preparer": {
+      "f1": 0.846,
+      "cartes": 11
+     },
+     "relire": {
+      "f1": 1.0,
+      "cartes": 3
+     },
+     "informer": {
+      "f1": 0.865,
+      "cartes": 42
+     },
+     "rien": {
+      "f1": 0.821,
+      "cartes": 26
+     }
+    }
+   },
+   "simu": {
+    "cartes": 258,
+    "7 classes": {
+     "f1_macro": 0.8821,
+     "ic95": [
+      0.8435,
+      0.919
+     ],
+     "exactitude": 0.8798
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.8648,
+     "ic95": [
+      0.7995,
+      0.9208
+     ],
+     "exactitude": 0.9302
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9426,
+     "ic95": [
+      0.9086,
+      0.9746
+     ],
+     "exactitude": 0.9574
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.909,
+      "cartes": 49
+     },
+     "faire": {
+      "f1": 0.941,
+      "cartes": 36
+     },
+     "decider": {
+      "f1": 0.805,
+      "cartes": 36
+     },
+     "preparer": {
+      "f1": 0.97,
+      "cartes": 32
+     },
+     "relire": {
+      "f1": 0.928,
+      "cartes": 36
+     },
+     "informer": {
+      "f1": 0.75,
+      "cartes": 45
+     },
+     "rien": {
+      "f1": 0.873,
+      "cartes": 24
+     }
+    }
+   },
+   "calendar": {
+    "cartes": 46,
+    "7 classes": {
+     "f1_macro": 0.9649,
+     "ic95": [
+      0.8916,
+      1.0
+     ],
+     "exactitude": 0.9565
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.9552,
+     "ic95": [
+      0.8666,
+      1.0
+     ],
+     "exactitude": 0.9565
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9552,
+     "ic95": [
+      0.8666,
+      1.0
+     ],
+     "exactitude": 0.9565
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 1.0,
+      "cartes": 8
+     },
+     "faire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "decider": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "preparer": {
+      "f1": 0.947,
+      "cartes": 18
+     },
+     "relire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "informer": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "rien": {
+      "f1": 0.947,
+      "cartes": 20
+     }
+    }
+   },
+   "file": {
+    "cartes": 29,
+    "7 classes": {
+     "f1_macro": 0.8194,
+     "ic95": [
+      0.6196,
+      0.934
+     ],
+     "exactitude": 0.6552
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.8194,
+     "ic95": [
+      0.6196,
+      0.934
+     ],
+     "exactitude": 0.6552
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.8163,
+     "ic95": [
+      0.6667,
+      0.9231
+     ],
+     "exactitude": 0.6897
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "faire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "decider": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "preparer": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "relire": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "informer": {
+      "f1": 0.75,
+      "cartes": 25
+     },
+     "rien": {
+      "f1": 0.889,
+      "cartes": 4
+     }
+    }
+   },
+   "mail": {
+    "cartes": 263,
+    "7 classes": {
+     "f1_macro": 0.8805,
+     "ic95": [
+      0.8308,
+      0.9242
+     ],
+     "exactitude": 0.8745
+    },
+    "agir / informer / rien": {
+     "f1_macro": 0.8649,
+     "ic95": [
+      0.7867,
+      0.9331
+     ],
+     "exactitude": 0.9278
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 0.9739,
+     "ic95": [
+      0.9472,
+      0.9956
+     ],
+     "exactitude": 0.9772
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 0.884,
+      "cartes": 46
+     },
+     "faire": {
+      "f1": 0.937,
+      "cartes": 42
+     },
+     "decider": {
+      "f1": 0.861,
+      "cartes": 35
+     },
+     "preparer": {
+      "f1": 0.95,
+      "cartes": 19
+     },
+     "relire": {
+      "f1": 0.921,
+      "cartes": 33
+     },
+     "informer": {
+      "f1": 0.83,
+      "cartes": 62
+     },
+     "rien": {
+      "f1": 0.781,
+      "cartes": 26
+     }
+    }
+   },
+   "task": {
+    "cartes": 52,
+    "7 classes": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "agir / informer / rien": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "agir / ne pas agir": {
+     "f1_macro": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ],
+     "exactitude": 1.0
+    },
+    "f1_par_classe": {
+     "repondre": {
+      "f1": 1.0,
+      "cartes": 6
+     },
+     "faire": {
+      "f1": 1.0,
+      "cartes": 23
+     },
+     "decider": {
+      "f1": 1.0,
+      "cartes": 11
+     },
+     "preparer": {
+      "f1": 1.0,
+      "cartes": 6
+     },
+     "relire": {
+      "f1": 1.0,
+      "cartes": 6
+     },
+     "informer": {
+      "f1": 0.0,
+      "cartes": 0
+     },
+     "rien": {
+      "f1": 0.0,
+      "cartes": 0
+     }
+    }
+   }
+  }
+ },
+ "ecart_systeme_V2": {
+  "ecart": 0.0549,
+  "ic95": [
+   0.0283,
+   0.0833
+  ]
+ },
+ "retenu": "V4 et règles",
+ "erreurs": [
+  {
+   "task_id": "fin-020",
+   "source": "mail",
+   "attendu": "faire",
+   "lu": "repondre"
+  },
+  {
+   "task_id": "fin-049",
+   "source": "mail",
+   "attendu": "informer",
+   "lu": "rien"
+  },
+  {
+   "task_id": "fin-082",
+   "source": "mail",
+   "attendu": "informer",
+   "lu": "preparer"
+  },
+  {
+   "task_id": "fin-083",
+   "source": "calendar",
+   "attendu": "rien",
+   "lu": "preparer"
+  },
+  {
+   "task_id": "fin-114",
+   "source": "task",
+   "attendu": "relire",
+   "lu": "decider"
+  },
+  {
+   "task_id": "fin-143",
+   "source": "mail",
+   "attendu": "faire",
+   "lu": "decider"
+  },
+  {
+   "task_id": "fin-178",
+   "source": "mail",
+   "attendu": "decider",
+   "lu": "repondre"
+  },
+  {
+   "task_id": "fin-194",
+   "source": "mail",
+   "attendu": "informer",
+   "lu": "preparer"
+  },
+  {
+   "task_id": "fin-232",
+   "source": "mail",
+   "attendu": "informer",
+   "lu": "rien"
+  },
+  {
+   "task_id": "fin-236",
+   "source": "mail",
+   "attendu": "repondre",
+   "lu": "relire"
+  },
+  {
+   "task_id": "fin-255",
+   "source": "mail",
+   "attendu": "informer",
+   "lu": "rien"
+  },
+  {
+   "task_id": "fin-256",
+   "source": "mail",
+   "attendu": "informer",
+   "lu": "repondre"
+  },
+  {
+   "task_id": "fin-276",
+   "source": "mail",
+   "attendu": "relire",
+   "lu": "decider"
+  },
+  {
+   "task_id": "fin-292",
+   "source": "mail",
+   "attendu": "rien",
+   "lu": "informer"
+  },
+  {
+   "task_id": "fin-339",
+   "source": "mail",
+   "attendu": "informer",
+   "lu": "rien"
+  },
+  {
+   "task_id": "fin-344",
+   "source": "mail",
+   "attendu": "informer",
+   "lu": "repondre"
+  },
+  {
+   "task_id": "fin-358",
+   "source": "mail",
+   "attendu": "faire",
+   "lu": "decider"
+  },
+  {
+   "task_id": "fin-409",
+   "source": "mail",
+   "attendu": "rien",
+   "lu": "repondre"
+  },
+  {
+   "task_id": "fin-423",
+   "source": "mail",
+   "attendu": "informer",
+   "lu": "rien"
+  },
+  {
+   "task_id": "fin-455",
+   "source": "calendar",
+   "attendu": "rien",
+   "lu": "preparer"
+  },
+  {
+   "task_id": "fin-457",
+   "source": "mail",
+   "attendu": "informer",
+   "lu": "rien"
+  },
+  {
+   "task_id": "fin-470",
+   "source": "mail",
+   "attendu": "faire",
+   "lu": "repondre"
+  }
+ ]
+}
