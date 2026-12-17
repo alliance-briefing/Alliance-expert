@@ -118,7 +118,7 @@ pas de M8. Latence d'un brief entièrement en cache : 0,04 s (12 briefs, process
 ```bash
 uv run python -m packages.analyse.scoring.ml.mesure_brief_qwen --manquantes        # cartes sans réponse
 uv run python -m packages.analyse.scoring.ml.prioriser_qwen --apprendre            # M8 sur Qwen
-uv run python -m packages.analyse.scoring.ml.mesure_brief_qwen --mesurer --rapport # tableau du brief
+uv run python -m packages.analyse.scoring.ml.mesure_brief_qwen --mesurer # tableau du brief
 ```
 
 ## Limites et biais connus

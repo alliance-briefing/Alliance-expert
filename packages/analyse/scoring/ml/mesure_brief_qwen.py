@@ -8,7 +8,8 @@ NDCG@5, fautes dans les 3 premières entrées) et celles de M9 (`selection.brief
 NDCG@7, rappel sur tout le brief). L'intervalle rééchantillonne les journées, pas les
 annotations : deux annotateurs d'une même journée jugent le même brief.
 
-    python -m packages.analyse.scoring.ml.mesure_brief_qwen --mesurer [--cache F] [--rapport]
+    python -m packages.analyse.scoring.ml.mesure_brief_qwen --mesurer [--cache F]
+        [--annotations DOSSIER] [--rapport FICHIER]
     python -m packages.analyse.scoring.ml.mesure_brief_qwen --manquantes [--cache F]
     python -m packages.analyse.scoring.ml.mesure_brief_qwen --completer [--tout]  # serveur
 
@@ -25,6 +26,7 @@ import sys
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -33,7 +35,6 @@ from contracts.models import Brief, Item
 from packages.analyse.brief import generate_brief
 from packages.analyse.scoring import comprendre_qwen, learned
 
-REPORT_PATH = Path(__file__).with_name("mesure_brief_qwen.json")
 ANNOTATIONS = Path(__file__).resolve().parents[4] / "eval" / "annotations" / "dev"
 COMPLEMENT = "brief_complement"
 METRICS = ("ndcg5", "rappel7", "precision7", "ndcg7_m9", "rappel_m9")
@@ -77,6 +78,36 @@ def gap_ci(gaps: Sequence[float], days: Sequence[str], draws: int = 2000) -> lis
         for _ in range(draws)
     ]
     return [round(float(x), 4) for x in np.percentile(means, [2.5, 97.5])]
+
+
+def annotator_ceiling(annotations: dict[str, object]) -> dict:
+    """Ce qu'obtient un annotateur jugé contre l'autre, sur les journées annotées deux fois :
+    sa liste tient lieu de brief, lue section par section comme un brief. Un modèle ne peut pas
+    être beaucoup plus d'accord avec eux qu'ils ne le sont entre eux."""
+    from contracts.models.brief import SECTION_ORDER
+    from eval.metrics import match, ndcg
+
+    by_day: dict[str, list] = {}
+    for a in annotations.values():
+        by_day.setdefault(a.date.isoformat(), []).append(a)
+    rows = []
+    for pair in by_day.values():
+        for mine, other in ((a, b) for a in pair for b in pair if a is not b):
+            order = sorted(
+                mine.must_include, key=lambda e: (SECTION_ORDER.index(e.section), e.rank)
+            )
+            entries = [SimpleNamespace(source_item_ids=e.item_ids) for e in order]
+            found = match(entries, other.must_include)
+            hits = sum(f is not None for f in found)
+            n = len(other.must_include)
+            rows.append((ndcg(found, n), hits / n, hits / len(entries)))
+    if not rows:
+        return {}
+    means = np.mean(rows, axis=0)
+    names = ("ndcg5", "rappel7", "precision7")
+    return {"comparaisons": len(rows)} | {
+        k: round(float(v), 4) for k, v in zip(names, means, strict=True)
+    }
 
 
 def comparer(
@@ -175,7 +206,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     action.add_argument("--completer", action="store_true")
     parser.add_argument("--cache", type=Path, default=comprendre_qwen.cache_file())
     parser.add_argument("--tout", action="store_true", help="complète toute la démo")
-    parser.add_argument("--rapport", action="store_true", help="écrit mesure_brief_qwen.json")
+    parser.add_argument("--annotations", type=Path, default=ANNOTATIONS, help="dossier du jeu")
+    parser.add_argument("--rapport", type=Path, help="fichier JSON à écrire")
     args = parser.parse_args(argv)
 
     if args.manquantes:
@@ -198,16 +230,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         AB.classer(COMPLEMENT, sortie=out, system=module.systeme(variante))
         return 0
 
+    annotations = load_annotations(args.annotations)
     scorers = {
         "regles": None,
         "N": learned.LearnedScorer(),
         "Qwen": learned.QwenScorer.load(args.cache, learned._default_scorer),
     }
-    report = {"cache": args.cache.name} | comparer(load_annotations(), scorers)
+    report = {"cache": args.cache.name} | comparer(annotations, scorers)
+    report |= {"jeu": args.annotations.name, "plafond_annotateurs": annotator_ceiling(annotations)}
     if args.rapport:
-        REPORT_PATH.write_text(
+        args.rapport.write_text(
             json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
         )
+    print("plafond", json.dumps(report["plafond_annotateurs"]))
     for name, b in report["briefs"].items():
         print(
             name,

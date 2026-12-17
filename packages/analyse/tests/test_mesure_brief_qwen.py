@@ -69,3 +69,13 @@ def test_the_missing_cards_are_those_without_an_answer(tmp_path, monkeypatch) ->
         encoding="utf-8",
     )
     assert M.manquantes(cache, ["2026-10-05"]) == [rows[1]]
+
+
+def test_the_ceiling_is_one_annotator_against_the_other() -> None:
+    a, b = _annotation(), _annotation()
+    assert M.annotator_ceiling({"a": a, "b": b}) == {
+        "comparaisons": 2, "ndcg5": 1.0, "rappel7": 1.0, "precision7": 1.0,
+    }  # fmt: skip
+    b.must_include = b.must_include[:1]
+    assert M.annotator_ceiling({"a": a, "b": b})["rappel7"] == pytest.approx(0.6667, abs=1e-4)
+    assert M.annotator_ceiling({"a": a}) == {}
