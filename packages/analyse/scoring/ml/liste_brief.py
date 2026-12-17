@@ -5,6 +5,10 @@ Le classement du brief (`classer_brief.py`) note chaque affaire seule. Ici Qwen 
 important. Seuls ces numéros sont lus : aucun texte écrit par Qwen n'entre au brief. Les réponses
 sont en cache, une par consigne et message.
 
+Essai du 17/12, non retenu : ajoutée au classement, la liste ne gagne pas sur les 18 journées de
+réglage (`liste_brief_essais.json`) ; le brief ne la lit pas. La mesure avec liste se rejoue au
+commit « la liste de Qwen sur la journée entre dans le classement du brief ».
+
     python -m packages.analyse.scoring.ml.liste_brief --passer directe --jeu tout
 
 Clé et adresse du serveur : $env:QWEN_CLE et $env:QWEN_URL.
@@ -25,8 +29,6 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-
-import numpy as np
 
 from contracts.models import Item
 from packages.analyse.scoring.ml.qwen_classer import SOURCES
@@ -148,20 +150,6 @@ def demande(
 
 
 # --- la réponse ------------------------------------------------------------------------------------
-
-
-def colonnes(
-    asked: Demande,
-    numbers: Sequence[int],
-    to_score: Mapping[str, Sequence[Item]],
-    ids: Sequence[str],
-) -> np.ndarray:
-    """liste:retenue et liste:rang de chaque élément, ceux de son affaire."""
-    rank = {asked.affaires[n - 1]: r for r, n in enumerate(numbers, 1)}
-    of = {i.item_id: rank[c] for c, its in to_score.items() if c in rank for i in its}
-    return np.array(
-        [[float(i in of), (MAXIMUM + 1 - of[i]) / MAXIMUM if i in of else 0.0] for i in ids]
-    )
 
 
 def lire_numeros(content: str, candidats: int) -> list[int] | None:
@@ -305,7 +293,7 @@ def journees(
                 to_score,
                 by_id,
                 {i: a["action"] for i, a in zip(ids, answers, strict=True)},
-                dict(zip(ids, (X[:, : len(beta)] @ beta).tolist(), strict=True)),
+                dict(zip(ids, (X @ beta).tolist(), strict=True)),
                 now,
             )
             rows.append({"jour": self.jour, "message": d.message, "candidats": len(d.affaires)})

@@ -235,6 +235,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "regles": None,
         "N": learned.LearnedScorer(),
         "Qwen": learned.QwenScorer.load(args.cache, learned._default_scorer),
+        "Qwen_sans_classement": learned.QwenScorer.load(
+            args.cache, learned._default_scorer
+        ).with_ranking(None),
     }
     report = {"cache": args.cache.name} | comparer(annotations, scorers)
     report |= {"jeu": args.annotations.name, "plafond_annotateurs": annotator_ceiling(annotations)}

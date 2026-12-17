@@ -1,0 +1,142 @@
+{
+ "jeu": "18 journées de réglage, annotées par Claude, hors pli (3 journées à la fois)",
+ "retenu": "sans liste, l2=1 : la liste ne gagne pas nettement",
+ "essais": {
+  "sans liste, l2=10": {
+   "ndcg5": 0.7286,
+   "rappel7": 0.6984,
+   "precision7": 0.7804,
+   "ndcg7_m9": 0.6831,
+   "rappel_m9": 0.6984,
+   "entrees": 6.3889
+  },
+  "sans liste, l2=3": {
+   "ndcg5": 0.7516,
+   "rappel7": 0.6746,
+   "precision7": 0.752,
+   "ndcg7_m9": 0.7466,
+   "rappel_m9": 0.6746,
+   "entrees": 6.3333
+  },
+  "sans liste, l2=1": {
+   "ndcg5": 0.7897,
+   "rappel7": 0.7222,
+   "precision7": 0.7893,
+   "ndcg7_m9": 0.7805,
+   "rappel_m9": 0.7222,
+   "entrees": 6.4444
+  },
+  "sans liste, l2=0.3": {
+   "ndcg5": 0.8022,
+   "rappel7": 0.7222,
+   "precision7": 0.823,
+   "ndcg7_m9": 0.7746,
+   "rappel_m9": 0.7222,
+   "entrees": 6.2222
+  },
+  "sans liste, l2=0.1": {
+   "ndcg5": 0.8052,
+   "rappel7": 0.6825,
+   "precision7": 0.8479,
+   "ndcg7_m9": 0.7935,
+   "rappel_m9": 0.6825,
+   "entrees": 5.7222
+  },
+  "liste directe, l2=10": {
+   "ndcg5": 0.74,
+   "rappel7": 0.7063,
+   "precision7": 0.8003,
+   "ndcg7_m9": 0.6978,
+   "rappel_m9": 0.7063,
+   "entrees": 6.3333
+  },
+  "liste directe, l2=3": {
+   "ndcg5": 0.7694,
+   "rappel7": 0.7143,
+   "precision7": 0.7944,
+   "ndcg7_m9": 0.7454,
+   "rappel_m9": 0.7143,
+   "entrees": 6.3889
+  },
+  "liste directe, l2=1": {
+   "ndcg5": 0.7582,
+   "rappel7": 0.6667,
+   "precision7": 0.7952,
+   "ndcg7_m9": 0.7492,
+   "rappel_m9": 0.6667,
+   "entrees": 5.9444
+  },
+  "liste directe, l2=0.3": {
+   "ndcg5": 0.7601,
+   "rappel7": 0.6587,
+   "precision7": 0.7943,
+   "ndcg7_m9": 0.7558,
+   "rappel_m9": 0.6587,
+   "entrees": 5.8889
+  },
+  "liste directe, l2=0.1": {
+   "ndcg5": 0.7802,
+   "rappel7": 0.6746,
+   "precision7": 0.8042,
+   "ndcg7_m9": 0.7942,
+   "rappel_m9": 0.6746,
+   "entrees": 6.0
+  },
+  "liste directe telle quelle": {
+   "ndcg5": 0.6159,
+   "rappel7": 0.7063,
+   "precision7": 0.7063,
+   "ndcg7_m9": 0.5625,
+   "rappel_m9": 0.7063,
+   "entrees": 7.0
+  },
+  "liste reflexion, l2=10": {
+   "ndcg5": 0.7765,
+   "rappel7": 0.7381,
+   "precision7": 0.8262,
+   "ndcg7_m9": 0.747,
+   "rappel_m9": 0.7381,
+   "entrees": 6.3333
+  },
+  "liste reflexion, l2=3": {
+   "ndcg5": 0.7829,
+   "rappel7": 0.7143,
+   "precision7": 0.7832,
+   "ndcg7_m9": 0.7846,
+   "rappel_m9": 0.7143,
+   "entrees": 6.4444
+  },
+  "liste reflexion, l2=1": {
+   "ndcg5": 0.8028,
+   "rappel7": 0.6746,
+   "precision7": 0.796,
+   "ndcg7_m9": 0.7998,
+   "rappel_m9": 0.6746,
+   "entrees": 6.0
+  },
+  "liste reflexion, l2=0.3": {
+   "ndcg5": 0.7736,
+   "rappel7": 0.6746,
+   "precision7": 0.7836,
+   "ndcg7_m9": 0.7846,
+   "rappel_m9": 0.6746,
+   "entrees": 6.0556
+  },
+  "liste reflexion, l2=0.1": {
+   "ndcg5": 0.7768,
+   "rappel7": 0.6587,
+   "precision7": 0.7656,
+   "ndcg7_m9": 0.7888,
+   "rappel_m9": 0.6587,
+   "entrees": 6.0556
+  },
+  "liste reflexion telle quelle": {
+   "ndcg5": 0.6457,
+   "rappel7": 0.7143,
+   "precision7": 0.7249,
+   "ndcg7_m9": 0.6372,
+   "rappel_m9": 0.7143,
+   "entrees": 6.8889
+  }
+ }
+}

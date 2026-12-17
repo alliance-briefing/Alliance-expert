@@ -24,3 +24,13 @@ rééchantillonnant les journées. Pas d'arbitrage : chaque brief est comparé a
 Le **plafond** est le score qu'obtient un annotateur jugé contre l'autre, avec les mêmes mesures.
 
 **Publié tel quel**, y compris si l'écart aux règles disparaît.
+
+## Avant la lecture du test (17/12)
+
+Système final, choisi sur le réglage seul : réponses V4 et classement linéaire appris sur les 18
+journées, sans la liste de Qwen sur la journée (essayée, écart faible et mitigé :
+`ml/liste_brief_essais.json`).
+
+La lecture unique compare quatre briefs sur les 12 journées de test : règles, N, Qwen sans le
+classement réajusté (score de M8) et Qwen final. La liste n'est pas lue sur le test. Plus aucun
+réglage après la lecture, quel que soit le résultat.

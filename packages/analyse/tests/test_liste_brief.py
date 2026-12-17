@@ -1,29 +1,16 @@
-"""La liste de Qwen sur la journée entière : message, réponse, cache, passe et brief."""
+"""La liste de Qwen sur la journée entière : message, réponse, cache et passe."""
 
 from __future__ import annotations
 
 import argparse
-import json
 import re
 
 import pytest
 
-from packages.analyse.scoring import learned
-from packages.analyse.scoring.ml import classer_brief as B
 from packages.analyse.scoring.ml import liste_brief as L
 from packages.analyse.scoring.ml import qwen4_consignes
 from packages.analyse.tests.factories import make_mail
-from packages.analyse.tests.test_comprendre_qwen import (
-    answer,
-    brief_of,
-    cache,
-    entries,
-    n_model,
-    write,
-)
-from packages.analyse.tests.test_learned_in_brief import NOW, mail
-
-__all__ = ["cache", "n_model"]  # fixtures
+from packages.analyse.tests.test_learned_in_brief import NOW
 
 
 def _demande(scores: dict[str, float], per_case: int = 1) -> L.Demande:
@@ -100,45 +87,3 @@ def test_a_pass_writes_each_answer_and_resumes(tmp_path, monkeypatch) -> None:
     bodies.clear()
     L.passer(rows, "directe", args, folder=tmp_path, log=lambda _: None)
     assert [b["messages"][1]["content"] for b in bodies] == ["panne"]
-
-
-def _ranking(names, weights: dict[str, float], constant: float) -> dict:
-    return {
-        "noms": list(names),
-        "poids": [weights.get(n, 0.0) for n in names],
-        "pente": 1.0,
-        "constante": constant,
-    }
-
-
-def test_the_brief_follows_the_list_and_says_when_it_is_missing(
-    cache, monkeypatch, tmp_path
-) -> None:
-    first, second = mail("m1", "Planning"), mail("m2", "Compte rendu")
-    write(cache, answer(first), answer(second))
-    base = _ranking(B.NAMES, {"M8": 1.0}, 2.0)
-    listed = _ranking(B.LIST_NAMES, {"liste:rang": 10.0}, -5.0) | {"variante": "directe"}
-    model = tmp_path / "liste.json"
-    model.write_text(json.dumps(listed), encoding="utf-8")
-    monkeypatch.setattr(learned, "_load_ranking", lambda: base)
-    monkeypatch.setattr(B, "LIST_MODEL_PATH", model)
-    seen: list[str] = []
-    real = L.cle
-
-    def spy(variante: str, message: str) -> str:
-        seen.append(message)
-        return real(variante, message)
-
-    monkeypatch.setattr(L, "cle", spy)
-    learned._qwen_scorer.cache_clear()
-    assert learned.LIST_MISSING in brief_of(first, second).warnings
-
-    number = 1 + seen[-1].split("### Affaire")[1:].index(
-        next(b for b in seen[-1].split("### Affaire")[1:] if "Compte rendu" in b)
-    )
-    line = {"cle": real("directe", seen[-1]), "numeros": [number]}
-    L.cache_file("directe", cache.parent).write_text(json.dumps(line) + "\n", encoding="utf-8")
-    learned._qwen_scorer.cache_clear()
-    brief = brief_of(first, second)
-    assert brief.warnings == []
-    assert entries(brief)[0].source_item_ids == [second.item_id]

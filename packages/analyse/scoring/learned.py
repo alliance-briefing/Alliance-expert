@@ -43,7 +43,7 @@ from __future__ import annotations
 import json
 import os
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from functools import cache, lru_cache
@@ -80,7 +80,6 @@ UNAVAILABLE = "score appris indisponible ({}) : score par règles"
 GENERATOR = "MiniLM (score de priorité appris)"
 UNDERSTANDING_ENV = "ALLIANCE_COMPRENDRE"
 QWEN_GENERATOR = f"{comprendre_qwen.NAME} (score de priorité appris)"
-LIST_MISSING = "classement de Qwen sur la journée absent : affaires classées une à une"
 QWEN_UNAVAILABLE = "réponses de Qwen indisponibles ({}) : repli sur N"
 
 # Relation d'un correspondant, telle que la carte l'écrit et que la fiche la relit
@@ -234,9 +233,6 @@ class QwenScorer:
         scale: Sequence[float],
         fallback: Callable[[], LearnedScorer],
         ranking: dict | None = None,
-        liste: Mapping[str, list[int]] | None = None,
-        ranking_liste: dict | None = None,
-        variante: str = "",
     ) -> None:
         """`ranking` : le classement réajusté sur des journées (`ml/classer_brief.py`), None pour
         le seul score de M8. `fallback` construit N : appelé seulement s'il manque une réponse, pour qu'un brief
@@ -250,7 +246,6 @@ class QwenScorer:
             raise ValueError("poids ou échelle de Qwen incomplets")
         self.answers, self.priority, self.scale = answers, priority, scale
         self.fallback, self.ranking = fallback, ranking
-        self.liste, self.ranking_liste, self.variante = liste, ranking_liste, variante
 
     @classmethod
     def load(cls, path: Path, fallback: Callable[[], LearnedScorer]) -> QwenScorer:
@@ -261,26 +256,10 @@ class QwenScorer:
             json.loads(comprendre_qwen.SCALE_PATH.read_text(encoding="utf-8"))["centiles"],
             fallback,
             _load_ranking(),
-            *_load_list(path),
         )
 
     def with_ranking(self, ranking: dict) -> QwenScorer:
         return QwenScorer(self.answers, self.priority, self.scale, self.fallback, ranking)
-
-    def with_list(
-        self, liste: Mapping[str, list[int]], variante: str, ranking_liste: dict | None
-    ) -> QwenScorer:
-        """Avec la liste de Qwen sur la journée ; `ranking` choisit toujours les candidats."""
-        return QwenScorer(
-            self.answers,
-            self.priority,
-            self.scale,
-            self.fallback,
-            self.ranking,
-            liste,
-            ranking_liste,
-            variante,
-        )
 
     def score_cases(
         self, cases: Sequence[Case], items: Sequence[Item], user: str, now: datetime
@@ -335,11 +314,7 @@ class QwenScorer:
         # Une journée notée par N seul garde le classement de N, sur lequel M9 a été réglé.
         X = None
         if by_qwen and elements:
-            X, scored, listed = self._rank(
-                scored, to_score, elements, cards, cases, items, user, now
-            )
-            if not listed:
-                warnings.append(LIST_MISSING)
+            X, scored = self._rank(scored, elements, cards, cases, items, user, now)
         day = ScoredDay(best_of_cases(cases, to_score, scored))
         day.warnings = tuple(warnings)
         if by_qwen:
@@ -350,16 +325,14 @@ class QwenScorer:
     def _rank(
         self,
         scored: dict[str, CardScore],
-        to_score: dict[str, list[Item]],
         elements: Sequence[Item],
         cards: Sequence[dict],
         cases: Sequence[Case],
         items: Sequence[Item],
         user: str,
         now: datetime,
-    ) -> tuple[np.ndarray, dict[str, CardScore], bool]:
-        """Les colonnes du classement du brief, les scores qu'il donne (ceux de M8 sans lui), et
-        False si la liste de Qwen sur la journée manque alors qu'elle est demandée.
+    ) -> tuple[np.ndarray, dict[str, CardScore]]:
+        """Les colonnes du classement du brief, et les scores qu'il donne (ceux de M8 sans lui).
         Il lit les mêmes colonnes pour une carte comprise par N : ses scores se comparent donc
         entre eux dans une journée mixte."""
         import numpy as np
@@ -379,41 +352,16 @@ class QwenScorer:
             now,
         )
         if self.ranking is None:
-            return X, scored, True
-        model, listed = self.ranking, True
-        beta = np.array(model["poids"])
-        if self.liste is not None:
-            from packages.analyse.scoring.ml import liste_brief
-
-            ids = [i.item_id for i in elements]
-            asked = liste_brief.demande(
-                to_score,
-                dict(zip(ids, cards, strict=True)),
-                {i: n.action for i, n in zip(ids, notes, strict=True)},
-                dict(zip(ids, (X @ beta).tolist(), strict=True)),
-                now,
+            return X, scored
+        beta = np.array(self.ranking["poids"])
+        raw = X @ beta
+        on_100 = classer_brief.probability(raw, self.ranking)
+        return X, {
+            i.item_id: replace(
+                note, raw=float(r), on_100=float(p), reasons=_signal_reasons(x * beta, note.reasons)
             )
-            numbers = self.liste.get(liste_brief.cle(self.variante, asked.message))
-            listed = numbers is not None
-            if numbers is not None:
-                X = np.hstack([X, liste_brief.colonnes(asked, numbers, to_score, ids)])
-                model = self.ranking_liste or model
-                beta = np.array(model["poids"])
-        raw = X[:, : len(beta)] @ beta
-        on_100 = classer_brief.probability(raw, model)
-        return (
-            X,
-            {
-                i.item_id: replace(
-                    note,
-                    raw=float(r),
-                    on_100=float(p),
-                    reasons=_signal_reasons(x[: len(beta)] * beta, note.reasons),
-                )
-                for i, note, r, p, x in zip(elements, notes, raw, on_100, X, strict=True)
-            },
-            listed,
-        )
+            for i, note, r, p, x in zip(elements, notes, raw, on_100, X, strict=True)
+        }
 
     def _open_requests(
         self,
@@ -509,7 +457,7 @@ def _signal_reasons(contributions: Sequence[float], others: list[str]) -> list[s
 
     found = sorted(
         (-c, name)
-        for name, c in zip(NAMES, contributions[: len(NAMES)], strict=True)
+        for name, c in zip(NAMES, contributions, strict=True)
         if name in SIGNAL_REASONS and c > 0
     )
     return list(dict.fromkeys([SIGNAL_REASONS[n] for _, n in found] + others))[:MAX_REASONS]
@@ -519,18 +467,6 @@ def _load_ranking() -> dict:
     from packages.analyse.scoring.ml import classer_brief
 
     return classer_brief.load_model()
-
-
-def _load_list(path: Path) -> tuple[dict[str, list[int]] | None, dict | None, str]:
-    """(réponses, classement avec liste, variante) ; les réponses sont à côté de `path`."""
-    from packages.analyse.scoring.ml import classer_brief, liste_brief
-
-    if not classer_brief.LIST_MODEL_PATH.exists():
-        return None, None, ""
-    model = classer_brief.load_model(classer_brief.LIST_MODEL_PATH, classer_brief.LIST_NAMES)
-    variante = model["variante"]
-    answers = liste_brief.reponses(liste_brief.cache_file(variante, path.parent))
-    return answers, model, variante
 
 
 def best_of_cases(

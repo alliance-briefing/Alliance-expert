@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -27,12 +27,10 @@ import numpy as np
 from contracts.models import Item
 from packages.analyse.aggregate.cases import Case
 from packages.analyse.scoring import comprendre_qwen
-from packages.analyse.scoring.ml import comprendre, liste_brief, prioriser, signaux_brief
+from packages.analyse.scoring.ml import comprendre, prioriser, signaux_brief
 
 MODEL_PATH = Path(__file__).with_name("classer_brief_modele.json")
 REPORT_PATH = Path(__file__).with_name("classer_brief_validation.json")
-LIST_MODEL_PATH = Path(__file__).with_name("classer_brief_liste_modele.json")
-LIST_VARIANT = "directe"  # la variante retenue sur les journées de réglage
 TUNING = comprendre.ANNOTATIONS / "briefs" / "reglage"
 KEPT = tuple(
     n
@@ -40,7 +38,6 @@ KEPT = tuple(
     if n.startswith(("N:", "source=")) or n in ("tache:en_retard", "mail:non_lu")
 )
 NAMES = ("M8", *KEPT, *signaux_brief.SIGNALS)
-LIST_NAMES = (*NAMES, "liste:retenue", "liste:rang")
 _KEPT_AT = [prioriser.PRIORITY_NAMES.index(n) for n in KEPT]
 M8_UNIT = 4.0  # ramène le score de M8 à l'échelle des autres colonnes (régularisation commune)
 L2 = 1.0
@@ -105,7 +102,7 @@ def _best(day: Day, score: np.ndarray) -> dict[str, int]:
 
 def fit(days: Sequence[Day], annotations: Sequence, l2: float = L2, rounds: int = 6) -> np.ndarray:
     """Les poids : l'élément qui représente une affaire dépend des poids, d'où les tours."""
-    beta = np.zeros(days[0].X.shape[1])
+    beta = np.zeros(len(NAMES))
     beta[0] = M8_UNIT  # départ : le classement de M8
     for _ in range(rounds):
         rows, weights = [], []
@@ -149,10 +146,10 @@ def probability(raw: np.ndarray, model: dict) -> np.ndarray:
     return 100 / (1 + np.exp(-(model["pente"] * raw + model["constante"])))
 
 
-def load_model(path: Path = MODEL_PATH, names: tuple[str, ...] = NAMES) -> dict:
+def load_model(path: Path = MODEL_PATH) -> dict:
     """Le modèle, refusé s'il a été appris sur d'autres colonnes."""
     model = json.loads(path.read_text(encoding="utf-8"))
-    if tuple(model["noms"]) != names or len(model["poids"]) != len(names):
+    if tuple(model["noms"]) != NAMES or len(model["poids"]) != len(NAMES):
         raise ValueError("classement du brief appris sur d'autres colonnes")
     return model
 
@@ -178,98 +175,57 @@ def apprendre(
     )
     items = {n: demo_data.load_items(a.date.isoformat(), a.user_id) for n, a in annotations.items()}
 
-    def days_of(chosen: learned.QwenScorer) -> dict[str, Day]:
-        class Recorder:
-            def score_cases(self, cases, its, user, now):
-                self.day = chosen.day_columns(cases, its, user, now)
-                return {}
+    class Recorder:
+        def score_cases(self, cases, its, user, now):
+            self.day = scorer.day_columns(cases, its, user, now)
+            return {}
 
-        out = {}
-        for n, a in annotations.items():
-            recorder = Recorder()
-            generate_brief(items[n], a.user_id, a.date, scorer=recorder)
-            out[n] = recorder.day
-        return out
-
+    days = {}
+    for n, a in annotations.items():
+        recorder = Recorder()
+        generate_brief(items[n], a.user_id, a.date, scorer=recorder)
+        days[n] = recorder.day
     names = sorted(annotations)
 
-    def learn(days: dict, chosen: Sequence[str], l2: float, columns_: tuple) -> dict:
+    def learn(chosen: Sequence[str], l2: float) -> dict:
         d, a = [days[n] for n in chosen], [annotations[n] for n in chosen]
         beta = fit(d, a, l2)
         slope, constant = calibrate(d, a, beta)
-        return {
-            "noms": list(columns_),
-            "poids": beta.tolist(),
-            "pente": slope,
-            "constante": constant,
-        }
+        return {"noms": list(NAMES), "poids": beta.tolist(), "pente": slope, "constante": constant}
 
-    def measure(fold_scorer: Callable[[list[str]], learned.QwenScorer]) -> dict:
+    def measure(l2: float) -> dict:
         rows = []
         for k in range(0, len(names), HELD_OUT):
             held = names[k : k + HELD_OUT]
-            fold = fold_scorer([n for n in names if n not in held])
+            fold = scorer.with_ranking(learn([n for n in names if n not in held], l2))
             for n in held:
                 a = annotations[n]
                 brief = generate_brief(items[n], a.user_id, a.date, scorer=fold)
                 rows.append(day_metrics(brief, a))
         return {m: round(float(np.mean([r[m] for r in rows])), 4) for m in (*METRICS, "entrees")}
 
-    days = days_of(scorer)
-    tried = {
-        f"sans liste, l2={l2:g}": measure(
-            lambda train, l2=l2: scorer.with_ranking(learn(days, train, l2, NAMES))
-        )
-        for l2 in L2_TRIED
-    }
-    common = {
+    tried = {f"l2={l2:g}": measure(l2) for l2 in L2_TRIED}
+    model = learn(names, L2) | {
         "l2": L2,
         "journees": [n[:10] for n in names],
         "reponses": cache.name,
         "modele_m8_sha256": comprendre._sha(comprendre_qwen.MODEL_PATH),
     }
-    model = learn(days, names, L2, NAMES) | common
-    written = [(MODEL_PATH, model)]
-    for variante in liste_brief.VARIANTES:
-        answers = liste_brief.reponses(liste_brief.cache_file(variante, cache.parent))
-        listed = scorer.with_ranking(model).with_list(answers, variante, None)
-        list_days = days_of(listed)
-        if any(d.X.shape[1] != len(LIST_NAMES) for d in list_days.values()):
-            log(f"liste {variante} : des journées sans réponse, variante ignorée")
-            continue
-        for l2 in L2_TRIED:
-            tried[f"liste {variante}, l2={l2:g}"] = measure(
-                lambda train, l2=l2, v=variante, a=answers, d=list_days, s=listed: s.with_list(
-                    a, v, learn(d, train, l2, LIST_NAMES)
-                )
-            )
-        # La liste de Qwen prise telle quelle : seul son rang compte.
-        alone = [0.0] * len(NAMES) + [10.0, 10.0]
-        as_is = {"noms": list(LIST_NAMES), "poids": alone, "pente": 1.0, "constante": -5.0}
-        tried[f"liste {variante} telle quelle"] = measure(
-            lambda _, m=as_is, v=variante, a=answers, s=listed: s.with_list(a, v, m)
-        )
-        if variante == LIST_VARIANT:
-            full = learn(list_days, names, L2, LIST_NAMES) | common | {"variante": variante}
-            written.append((LIST_MODEL_PATH, full))
     report = {
         "jeu": "18 journées de réglage, annotées par Claude, hors pli (3 journées à la fois)",
-        "retenu": f"liste {LIST_VARIANT}, l2={L2:g}" if len(written) > 1 else f"l2={L2:g}",
+        "retenu": f"l2={L2:g}",
         "essais": tried,
-        "poids": {
-            path.name: dict(
-                sorted(
-                    ((n, round(w, 3)) for n, w in zip(m["noms"], m["poids"], strict=True)),
-                    key=lambda x: -abs(x[1]),
-                )
+        "poids": dict(
+            sorted(
+                ((n, round(w, 3)) for n, w in zip(NAMES, model["poids"], strict=True)),
+                key=lambda x: -abs(x[1]),
             )
-            for path, m in written
-        },
+        ),
     }
-    for path, data in (*written, (REPORT_PATH, report)):
+    for path, data in ((MODEL_PATH, model), (REPORT_PATH, report)):
         text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
         path.write_text(text, encoding="utf-8", newline="\n")
-    log(json.dumps(tried, ensure_ascii=False, indent=1))
+    log(json.dumps(report, ensure_ascii=False))
     return report
 
 
