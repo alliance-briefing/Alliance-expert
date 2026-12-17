@@ -1,0 +1,1137 @@
+{
+ "cache": "consigne_v4_integration_b7.jsonl",
+ "annotations": 24,
+ "journees": 12,
+ "briefs": {
+  "regles": {
+   "ndcg5": 0.5549,
+   "rappel7": 0.4256,
+   "precision7": 0.4167,
+   "ndcg7_m9": 0.4966,
+   "rappel_m9": 0.7629,
+   "entrees": 14.2,
+   "annotations_avec_faute_top3": 0,
+   "fautes": 20,
+   "warnings": [],
+   "par_annotation": {
+    "2026-10-07.claude-a.json": {
+     "ndcg5": 0.6,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.439,
+     "rappel_m9": 0.857,
+     "entrees": 12
+    },
+    "2026-10-07.claude-b.json": {
+     "ndcg5": 0.597,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.424,
+     "rappel_m9": 0.857,
+     "entrees": 12
+    },
+    "2026-10-14.claude-a.json": {
+     "ndcg5": 0.218,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.054,
+     "rappel_m9": 0.714,
+     "entrees": 13
+    },
+    "2026-10-14.claude-b.json": {
+     "ndcg5": 0.156,
+     "rappel7": 0.143,
+     "precision7": 0.143,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.049,
+     "rappel_m9": 0.714,
+     "entrees": 13
+    },
+    "2026-10-16.claude-a.json": {
+     "ndcg5": 0.645,
+     "rappel7": 0.5,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 4,
+     "ndcg7_m9": 0.507,
+     "rappel_m9": 0.667,
+     "entrees": 13
+    },
+    "2026-10-16.claude-b.json": {
+     "ndcg5": 0.768,
+     "rappel7": 0.5,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 4,
+     "ndcg7_m9": 0.698,
+     "rappel_m9": 0.667,
+     "entrees": 13
+    },
+    "2026-10-20.claude-a.json": {
+     "ndcg5": 0.511,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 1,
+     "ndcg7_m9": 0.251,
+     "rappel_m9": 0.714,
+     "entrees": 11
+    },
+    "2026-10-20.claude-b.json": {
+     "ndcg5": 0.604,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 1,
+     "ndcg7_m9": 0.5,
+     "rappel_m9": 0.714,
+     "entrees": 11
+    },
+    "2026-10-27.claude-a.json": {
+     "ndcg5": 0.495,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.666,
+     "rappel_m9": 0.714,
+     "entrees": 17
+    },
+    "2026-10-27.claude-b.json": {
+     "ndcg5": 0.526,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.682,
+     "rappel_m9": 0.714,
+     "entrees": 17
+    },
+    "2026-10-30.claude-a.json": {
+     "ndcg5": 0.615,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 2,
+     "ndcg7_m9": 0.353,
+     "rappel_m9": 0.714,
+     "entrees": 18
+    },
+    "2026-10-30.claude-b.json": {
+     "ndcg5": 0.662,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 2,
+     "ndcg7_m9": 0.592,
+     "rappel_m9": 0.857,
+     "entrees": 18
+    },
+    "2026-11-03.claude-a.json": {
+     "ndcg5": 0.566,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.428,
+     "rappel_m9": 0.429,
+     "entrees": 12
+    },
+    "2026-11-03.claude-b.json": {
+     "ndcg5": 0.543,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.367,
+     "rappel_m9": 0.429,
+     "entrees": 12
+    },
+    "2026-11-04.claude-a.json": {
+     "ndcg5": 0.834,
+     "rappel7": 0.5,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.93,
+     "rappel_m9": 0.833,
+     "entrees": 10
+    },
+    "2026-11-04.claude-b.json": {
+     "ndcg5": 0.775,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.871,
+     "rappel_m9": 0.714,
+     "entrees": 10
+    },
+    "2026-11-05.claude-a.json": {
+     "ndcg5": 0.614,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.762,
+     "rappel_m9": 0.714,
+     "entrees": 13
+    },
+    "2026-11-05.claude-b.json": {
+     "ndcg5": 0.659,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.767,
+     "rappel_m9": 0.714,
+     "entrees": 13
+    },
+    "2026-11-06.claude-a.json": {
+     "ndcg5": 0.574,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.382,
+     "rappel_m9": 0.857,
+     "entrees": 15
+    },
+    "2026-11-06.claude-b.json": {
+     "ndcg5": 0.691,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.42,
+     "rappel_m9": 0.857,
+     "entrees": 15
+    },
+    "2026-11-13.claude-a.json": {
+     "ndcg5": 0.729,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 3,
+     "ndcg7_m9": 0.873,
+     "rappel_m9": 1.0,
+     "entrees": 19
+    },
+    "2026-11-13.claude-b.json": {
+     "ndcg5": 0.76,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 3,
+     "ndcg7_m9": 0.883,
+     "rappel_m9": 1.0,
+     "entrees": 19
+    },
+    "2026-11-16.claude-a.json": {
+     "ndcg5": 0.15,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.018,
+     "rappel_m9": 1.0,
+     "entrees": 17
+    },
+    "2026-11-16.claude-b.json": {
+     "ndcg5": 0.027,
+     "rappel7": 0.143,
+     "precision7": 0.143,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.002,
+     "rappel_m9": 0.857,
+     "entrees": 17
+    }
+   }
+  },
+  "N": {
+   "ndcg5": 0.4744,
+   "rappel7": 0.5317,
+   "precision7": 0.5238,
+   "ndcg7_m9": 0.4683,
+   "rappel_m9": 0.5317,
+   "entrees": 7.0,
+   "annotations_avec_faute_top3": 2,
+   "fautes": 28,
+   "ecart_regles_ic95": {
+    "ndcg5": [
+     -0.0806,
+     [
+      -0.2216,
+      0.0783
+     ]
+    ],
+    "rappel7": [
+     0.1062,
+     [
+      -0.0238,
+      0.2431
+     ]
+    ],
+    "precision7": [
+     0.1071,
+     [
+      -0.0238,
+      0.244
+     ]
+    ],
+    "ndcg7_m9": [
+     -0.0283,
+     [
+      -0.2384,
+      0.184
+     ]
+    ],
+    "rappel_m9": [
+     -0.2312,
+     [
+      -0.3056,
+      -0.1488
+     ]
+    ]
+   },
+   "warnings": [],
+   "par_annotation": {
+    "2026-10-07.claude-a.json": {
+     "ndcg5": 0.604,
+     "rappel7": 1.0,
+     "precision7": 1.0,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.527,
+     "rappel_m9": 1.0,
+     "entrees": 7
+    },
+    "2026-10-07.claude-b.json": {
+     "ndcg5": 0.481,
+     "rappel7": 0.857,
+     "precision7": 0.857,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.498,
+     "rappel_m9": 0.857,
+     "entrees": 7
+    },
+    "2026-10-14.claude-a.json": {
+     "ndcg5": 0.155,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.099,
+     "rappel_m9": 0.429,
+     "entrees": 7
+    },
+    "2026-10-14.claude-b.json": {
+     "ndcg5": 0.119,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.083,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-10-16.claude-a.json": {
+     "ndcg5": 0.286,
+     "rappel7": 0.333,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.424,
+     "rappel_m9": 0.333,
+     "entrees": 7
+    },
+    "2026-10-16.claude-b.json": {
+     "ndcg5": 0.286,
+     "rappel7": 0.333,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.431,
+     "rappel_m9": 0.333,
+     "entrees": 7
+    },
+    "2026-10-20.claude-a.json": {
+     "ndcg5": 0.398,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 1,
+     "fautes": 1,
+     "ndcg7_m9": 0.564,
+     "rappel_m9": 0.429,
+     "entrees": 7
+    },
+    "2026-10-20.claude-b.json": {
+     "ndcg5": 0.46,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 1,
+     "fautes": 1,
+     "ndcg7_m9": 0.777,
+     "rappel_m9": 0.429,
+     "entrees": 7
+    },
+    "2026-10-27.claude-a.json": {
+     "ndcg5": 0.784,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.885,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-10-27.claude-b.json": {
+     "ndcg5": 0.791,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.904,
+     "rappel_m9": 0.429,
+     "entrees": 7
+    },
+    "2026-10-30.claude-a.json": {
+     "ndcg5": 0.675,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.745,
+     "rappel_m9": 0.429,
+     "entrees": 7
+    },
+    "2026-10-30.claude-b.json": {
+     "ndcg5": 0.817,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.906,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-03.claude-a.json": {
+     "ndcg5": 0.273,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 9,
+     "ndcg7_m9": 0.428,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    },
+    "2026-11-03.claude-b.json": {
+     "ndcg5": 0.273,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 11,
+     "ndcg7_m9": 0.421,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    },
+    "2026-11-04.claude-a.json": {
+     "ndcg5": 0.491,
+     "rappel7": 0.667,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 1,
+     "ndcg7_m9": 0.374,
+     "rappel_m9": 0.667,
+     "entrees": 7
+    },
+    "2026-11-04.claude-b.json": {
+     "ndcg5": 0.529,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 5,
+     "ndcg7_m9": 0.409,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-05.claude-a.json": {
+     "ndcg5": 0.163,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.019,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    },
+    "2026-11-05.claude-b.json": {
+     "ndcg5": 0.387,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.171,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    },
+    "2026-11-06.claude-a.json": {
+     "ndcg5": 0.411,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.456,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-06.claude-b.json": {
+     "ndcg5": 0.59,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.501,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-13.claude-a.json": {
+     "ndcg5": 0.568,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.226,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-13.claude-b.json": {
+     "ndcg5": 0.544,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.218,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-16.claude-a.json": {
+     "ndcg5": 0.636,
+     "rappel7": 0.857,
+     "precision7": 0.857,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.585,
+     "rappel_m9": 0.857,
+     "entrees": 7
+    },
+    "2026-11-16.claude-b.json": {
+     "ndcg5": 0.663,
+     "rappel7": 0.857,
+     "precision7": 0.857,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.589,
+     "rappel_m9": 0.857,
+     "entrees": 7
+    }
+   }
+  },
+  "Qwen": {
+   "ndcg5": 0.7142,
+   "rappel7": 0.7183,
+   "precision7": 0.7671,
+   "ndcg7_m9": 0.6749,
+   "rappel_m9": 0.7183,
+   "entrees": 6.5,
+   "annotations_avec_faute_top3": 0,
+   "fautes": 0,
+   "ecart_regles_ic95": {
+    "ndcg5": [
+     0.1593,
+     [
+      -0.0037,
+      0.3548
+     ]
+    ],
+    "rappel7": [
+     0.2927,
+     [
+      0.1914,
+      0.3929
+     ]
+    ],
+    "precision7": [
+     0.3504,
+     [
+      0.2417,
+      0.4635
+     ]
+    ],
+    "ndcg7_m9": [
+     0.1783,
+     [
+      -0.0312,
+      0.4149
+     ]
+    ],
+    "rappel_m9": [
+     -0.0446,
+     [
+      -0.1319,
+      0.0516
+     ]
+    ]
+   },
+   "warnings": [],
+   "par_annotation": {
+    "2026-10-07.claude-a.json": {
+     "ndcg5": 0.423,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.163,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-07.claude-b.json": {
+     "ndcg5": 0.337,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.15,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-14.claude-a.json": {
+     "ndcg5": 0.798,
+     "rappel7": 0.857,
+     "precision7": 0.857,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.942,
+     "rappel_m9": 0.857,
+     "entrees": 7
+    },
+    "2026-10-14.claude-b.json": {
+     "ndcg5": 0.775,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.938,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-16.claude-a.json": {
+     "ndcg5": 0.937,
+     "rappel7": 1.0,
+     "precision7": 1.0,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.792,
+     "rappel_m9": 1.0,
+     "entrees": 6
+    },
+    "2026-10-16.claude-b.json": {
+     "ndcg5": 0.837,
+     "rappel7": 1.0,
+     "precision7": 1.0,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.664,
+     "rappel_m9": 1.0,
+     "entrees": 6
+    },
+    "2026-10-20.claude-a.json": {
+     "ndcg5": 0.947,
+     "rappel7": 0.714,
+     "precision7": 0.833,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.94,
+     "rappel_m9": 0.714,
+     "entrees": 6
+    },
+    "2026-10-20.claude-b.json": {
+     "ndcg5": 0.932,
+     "rappel7": 0.714,
+     "precision7": 0.833,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.794,
+     "rappel_m9": 0.714,
+     "entrees": 6
+    },
+    "2026-10-27.claude-a.json": {
+     "ndcg5": 0.566,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.482,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-27.claude-b.json": {
+     "ndcg5": 0.537,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.477,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-30.claude-a.json": {
+     "ndcg5": 0.863,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.919,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-30.claude-b.json": {
+     "ndcg5": 0.895,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.853,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-03.claude-a.json": {
+     "ndcg5": 0.485,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.516,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-03.claude-b.json": {
+     "ndcg5": 0.492,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.535,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-04.claude-a.json": {
+     "ndcg5": 0.752,
+     "rappel7": 0.667,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.745,
+     "rappel_m9": 0.667,
+     "entrees": 7
+    },
+    "2026-11-04.claude-b.json": {
+     "ndcg5": 0.68,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.688,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-05.claude-a.json": {
+     "ndcg5": 0.564,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.639,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-11-05.claude-b.json": {
+     "ndcg5": 0.606,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.66,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-11-06.claude-a.json": {
+     "ndcg5": 0.525,
+     "rappel7": 0.571,
+     "precision7": 0.8,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.21,
+     "rappel_m9": 0.571,
+     "entrees": 5
+    },
+    "2026-11-06.claude-b.json": {
+     "ndcg5": 0.551,
+     "rappel7": 0.571,
+     "precision7": 0.8,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.22,
+     "rappel_m9": 0.571,
+     "entrees": 5
+    },
+    "2026-11-13.claude-a.json": {
+     "ndcg5": 0.843,
+     "rappel7": 0.857,
+     "precision7": 0.857,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.97,
+     "rappel_m9": 0.857,
+     "entrees": 7
+    },
+    "2026-11-13.claude-b.json": {
+     "ndcg5": 0.816,
+     "rappel7": 0.857,
+     "precision7": 0.857,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.961,
+     "rappel_m9": 0.857,
+     "entrees": 7
+    },
+    "2026-11-16.claude-a.json": {
+     "ndcg5": 0.989,
+     "rappel7": 0.714,
+     "precision7": 1.0,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.969,
+     "rappel_m9": 0.714,
+     "entrees": 5
+    },
+    "2026-11-16.claude-b.json": {
+     "ndcg5": 0.992,
+     "rappel7": 0.714,
+     "precision7": 1.0,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.971,
+     "rappel_m9": 0.714,
+     "entrees": 5
+    }
+   }
+  },
+  "Qwen_sans_classement": {
+   "ndcg5": 0.3725,
+   "rappel7": 0.4851,
+   "precision7": 0.4762,
+   "ndcg7_m9": 0.305,
+   "rappel_m9": 0.4851,
+   "entrees": 7.0,
+   "annotations_avec_faute_top3": 0,
+   "fautes": 0,
+   "ecart_regles_ic95": {
+    "ndcg5": [
+     -0.1824,
+     [
+      -0.3543,
+      0.0146
+     ]
+    ],
+    "rappel7": [
+     0.0595,
+     [
+      -0.1032,
+      0.2243
+     ]
+    ],
+    "precision7": [
+     0.0595,
+     [
+      -0.1012,
+      0.2262
+     ]
+    ],
+    "ndcg7_m9": [
+     -0.1917,
+     [
+      -0.4271,
+      0.0688
+     ]
+    ],
+    "rappel_m9": [
+     -0.2778,
+     [
+      -0.381,
+      -0.1766
+     ]
+    ]
+   },
+   "warnings": [],
+   "par_annotation": {
+    "2026-10-07.claude-a.json": {
+     "ndcg5": 0.291,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.11,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-10-07.claude-b.json": {
+     "ndcg5": 0.226,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.101,
+     "rappel_m9": 0.429,
+     "entrees": 7
+    },
+    "2026-10-14.claude-a.json": {
+     "ndcg5": 0.163,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.06,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-10-14.claude-b.json": {
+     "ndcg5": 0.15,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.104,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-10-16.claude-a.json": {
+     "ndcg5": 0.227,
+     "rappel7": 0.333,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.078,
+     "rappel_m9": 0.333,
+     "entrees": 7
+    },
+    "2026-10-16.claude-b.json": {
+     "ndcg5": 0.303,
+     "rappel7": 0.333,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.169,
+     "rappel_m9": 0.333,
+     "entrees": 7
+    },
+    "2026-10-20.claude-a.json": {
+     "ndcg5": 0.589,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.605,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-20.claude-b.json": {
+     "ndcg5": 0.69,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.879,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-10-27.claude-a.json": {
+     "ndcg5": 0.119,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.02,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    },
+    "2026-10-27.claude-b.json": {
+     "ndcg5": 0.202,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.049,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    },
+    "2026-10-30.claude-a.json": {
+     "ndcg5": 0.668,
+     "rappel7": 0.429,
+     "precision7": 0.429,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.744,
+     "rappel_m9": 0.429,
+     "entrees": 7
+    },
+    "2026-10-30.claude-b.json": {
+     "ndcg5": 0.794,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.897,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-03.claude-a.json": {
+     "ndcg5": 0.0,
+     "rappel7": 0.143,
+     "precision7": 0.143,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.012,
+     "rappel_m9": 0.143,
+     "entrees": 7
+    },
+    "2026-11-03.claude-b.json": {
+     "ndcg5": 0.0,
+     "rappel7": 0.143,
+     "precision7": 0.143,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.005,
+     "rappel_m9": 0.143,
+     "entrees": 7
+    },
+    "2026-11-04.claude-a.json": {
+     "ndcg5": 0.855,
+     "rappel7": 0.833,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.798,
+     "rappel_m9": 0.833,
+     "entrees": 7
+    },
+    "2026-11-04.claude-b.json": {
+     "ndcg5": 0.815,
+     "rappel7": 0.714,
+     "precision7": 0.714,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.773,
+     "rappel_m9": 0.714,
+     "entrees": 7
+    },
+    "2026-11-05.claude-a.json": {
+     "ndcg5": 0.163,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.019,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    },
+    "2026-11-05.claude-b.json": {
+     "ndcg5": 0.387,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.171,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    },
+    "2026-11-06.claude-a.json": {
+     "ndcg5": 0.062,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.01,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    },
+    "2026-11-06.claude-b.json": {
+     "ndcg5": 0.286,
+     "rappel7": 0.286,
+     "precision7": 0.286,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.081,
+     "rappel_m9": 0.286,
+     "entrees": 7
+    },
+    "2026-11-13.claude-a.json": {
+     "ndcg5": 0.3,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.13,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-13.claude-b.json": {
+     "ndcg5": 0.3,
+     "rappel7": 0.571,
+     "precision7": 0.571,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.123,
+     "rappel_m9": 0.571,
+     "entrees": 7
+    },
+    "2026-11-16.claude-a.json": {
+     "ndcg5": 0.664,
+     "rappel7": 0.857,
+     "precision7": 0.857,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.69,
+     "rappel_m9": 0.857,
+     "entrees": 7
+    },
+    "2026-11-16.claude-b.json": {
+     "ndcg5": 0.688,
+     "rappel7": 0.857,
+     "precision7": 0.857,
+     "fautes_top3": 0,
+     "fautes": 0,
+     "ndcg7_m9": 0.692,
+     "rappel_m9": 0.857,
+     "entrees": 7
+    }
+   }
+  }
+ },
+ "jeu": "test",
+ "plafond_annotateurs": {
+  "comparaisons": 24,
+  "ndcg5": 0.878,
+  "rappel7": 0.9107,
+  "precision7": 0.9107
+ }
+}
