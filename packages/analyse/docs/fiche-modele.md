@@ -109,6 +109,14 @@ Qwen final moins règles, IC 95 % : NDCG@5 +0,159 [−0,004 ; 0,355] (**non sign
   (`scoring/ml/liste_brief.py`). Sa liste seule fait 0,62 (réponse directe) et 0,65 (avec réflexion)
   de NDCG@5 sur le réglage ; ajoutée au classement, hors pli, 0,76 et 0,80 contre 0,79, avec moins
   de rappel (`liste_brief_essais.json`).
+- **Rappel par rang attendu** (réglage, hors pli), rangs 1 à 7 : 0,89 / 0,83 / 0,89 / 0,83 / 0,72 /
+  0,61 / 0,28. Une dizaine des 35 éléments ratés tiennent à trois manques : le reporting demandé par
+  la hiérarchie, les rendez-vous importants ou en conflit, les montants qui se contredisent.
+- **Essai écarté** : trois signaux du guide pour ces manques (réunion en conflit, affaire suivie par
+  la hiérarchie, montants corrigés), ajoutés au classement et mesurés seuls et combinés, sur le
+  réglage hors pli. Aucun ne fait mieux que le modèle actuel (NDCG@5 0,790, rappel 0,722) : avec la
+  hiérarchie, 0,774 et 0,714 ; le conflit seul et les montants seuls ne changent rien, et les montants
+  ne touchent que 2 éléments. Modèle inchangé, donc pas de seconde lecture du test.
 
 La priorité (M8), accord sur les paires départagées :
 
