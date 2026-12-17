@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from packages.analyse.scoring.ml import qwen4_ab as Q
+from packages.collect.trainset import load
 
 ACTIONS = Q.C.ACTIONS
 SANS_PERTE = {"parakweet": (0.01, 0.2), "simulateur": (-0.05, 0.1), "ancien_dev": (-0.1, 0.05)}
@@ -323,6 +324,10 @@ def test_regroupements_dans_l_ordre(tmp_path: Path) -> None:
     assert Q.verdict_regroupement((0.1, 0.2), {"a": (-0.3, -0.1)}) == "non concluant"
 
 
+@pytest.mark.skipif(
+    not (load.DATA / "scenario" / "agence-1.jsonl").exists(),
+    reason="corpus généré absent (non versionné) : python -m packages.collect.trainset",
+)
 def test_jeu_de_reglage(tmp_path: Path) -> None:
     sizes = Q.exporter_reglage(tmp_path)
     assert sizes == {"simulateur": 2000, "mails_fr": 300, "total": 2300}
